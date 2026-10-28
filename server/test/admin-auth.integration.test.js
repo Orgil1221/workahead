@@ -56,6 +56,7 @@ before(async () => {
   const { rateLimitFlexible } = await import('../src/middleware/rateLimitFlexible.js');
   const { installCsrf } = await import('../src/middleware/csrf.js');
   const adminUsers = (await import('../src/routes/admin/users.js')).default;
+  const chat = (await import('../src/routes/chat.js')).default;
   mfaModule = await import('../src/services/adminMfa.js');
   const app = express();
   app.use(express.json(), cookieParser());
@@ -66,6 +67,7 @@ before(async () => {
     return true;
   } }));
   app.use('/api/admin/users', adminUsers);
+  app.use('/api/chat', chat);
   app.get('/protected', requireAuth, requireAdmin, (_req, res) => res.json({ ok: true }));
   app.post('/limited', rateLimitFlexible('auth'), (_req, res) => res.json({ ok: true }));
   app.post('/limited-account', rateLimitFlexible('loginAccount'), (_req, res) => res.json({ ok: true }));
@@ -81,6 +83,7 @@ after(async () => {
   if (db && databaseReady) {
     await db.user.deleteMany({ where: { email: { endsWith: '@test.invalid' } } });
     await db.emailOtp.deleteMany({ where: { email: { endsWith: '@test.invalid' } } });
+    await db.chatRoom.deleteMany({ where: { id: { startsWith: 'unread-test-' } } });
   }
   if (db) await db.$disconnect();
   if (socket) await socket.stop();
@@ -433,4 +436,124 @@ test('account rate limit shares a budget across case, whitespace and changing fo
     assert.equal(last.status, 429);
     assert.equal((await b.request('/limited-account', { email: 'another-account@example.invalid' })).status, 200);
   } finally { process.env.NODE_ENV = 'test'; process.env.RATE_LIMIT_DISABLED = '1'; }
+});
+
+async function chatFixture() {
+  const baseline = new Date(Date.now() - 60000);
+  await db.chatRoom.upsert({ where: { id: 'all' }, create: { id: 'all', kind: 'PUBLIC' }, update: {} });
+  await db.chatMessage.deleteMany({ where: { roomId: 'all', user: { email: { endsWith: '@test.invalid' } } } });
+  const viewer = await user('STUDENT');
+  const peer = await user('STUDENT');
+  await db.user.update({ where: { id: viewer.id }, data: { createdAt: baseline } });
+  const b = browser();
+  assert.equal((await b.request('/api/auth/login', { email: viewer.email, password: PASSWORD })).status, 200);
+  const room = await db.chatRoom.create({ data: { id: `unread-test-${crypto.randomUUID()}`, members: { create: [viewer, peer].map(u => ({ userId: u.id, readAt: baseline })) } } });
+  let sequence = 0;
+  const message = (data = {}) => db.chatMessage.create({ data: {
+    roomId: 'all', userId: peer.id, clientId: crypto.randomUUID(), body: 'Unread integration message',
+    createdAt: new Date(+baseline + 1000 + sequence++), ...data,
+  } });
+  const count = async (client = b) => {
+    const result = await client.request('/api/chat/unread');
+    assert.equal(result.status, 200, JSON.stringify(result.data));
+    return result.data.count;
+  };
+  const read = (roomId, throughMessageId, client = b) => client.request(`/api/chat/rooms/${roomId}/read`, { throughMessageId });
+  return { viewer, peer, b, room, baseline, message, count, read };
+}
+
+test('unread badge counts incoming public and private messages, excluding own, deleted, blocked and inaccessible history', async () => {
+  const f = await chatFixture();
+  assert.equal(await f.count(), 0);
+  const hidden = await user('STUDENT'); const outsider = await user('STUDENT');
+  await db.chatBlock.create({ data: { userId: hidden.id, blockedId: f.viewer.id } });
+  const blockedRoom = await db.chatRoom.create({ data: { id: `unread-test-${crypto.randomUUID()}`, members: { create: [f.viewer, hidden].map(u => ({ userId: u.id, readAt: f.baseline })) } } });
+  const foreignRoom = await db.chatRoom.create({ data: { id: `unread-test-${crypto.randomUUID()}`, members: { create: [f.peer, outsider].map(u => ({ userId: u.id, readAt: f.baseline })) } } });
+  await f.message(); await f.message();
+  await f.message({ roomId: f.room.id });
+  await f.message({ userId: f.viewer.id });
+  await f.message({ roomId: f.room.id, userId: f.viewer.id });
+  await f.message({ deletedAt: new Date() });
+  await f.message({ createdAt: new Date(+f.baseline - 1000) });
+  await f.message({ userId: hidden.id });
+  await f.message({ roomId: blockedRoom.id, userId: hidden.id });
+  await f.message({ roomId: foreignRoom.id });
+  assert.deepEqual((await f.b.request('/api/chat/unread')).data, { count: 3, hasVisited: false });
+  await f.b.request('/api/chat/visit', {}, { method: 'PUT' });
+  assert.deepEqual((await f.b.request('/api/chat/unread')).data, { count: 3, hasVisited: true });
+});
+
+test('read receipts preserve unseen arrivals and never rewind across tabs, including identical timestamps', async () => {
+  const f = await chatFixture();
+  const stamp = new Date(+f.baseline + 1000);
+  const prefix = crypto.randomUUID();
+  const first = await f.message({ id: `${prefix}-a`, createdAt: stamp });
+  const second = await f.message({ id: `${prefix}-b`, createdAt: stamp });
+  const third = await f.message({ id: `${prefix}-c`, createdAt: stamp });
+  assert.equal(await f.count(), 3);
+  const { subscribeChat } = await import('../src/services/chatEvents.js');
+  const ownEvents = []; const peerEvents = [];
+  const stopOwn = subscribeChat(f.viewer.id, e => ownEvents.push(e), () => {});
+  const stopPeer = subscribeChat(f.peer.id, e => peerEvents.push(e), () => {});
+  try {
+    assert.equal((await f.read('all', second.id)).status, 200);
+    assert.equal(await f.count(), 1);
+    assert.deepEqual(ownEvents, [{ type: 'read', roomId: 'all' }]);
+    assert.deepEqual(peerEvents, []);
+    const otherTab = browser(Object.fromEntries(f.b.cookies));
+    assert.equal((await f.read('all', first.id, otherTab)).status, 200);
+    assert.equal(await f.count(otherTab), 1);
+    await f.message({ createdAt: new Date(+stamp + 1) });
+    assert.equal(await f.count(), 2);
+    assert.equal((await f.b.request('/api/chat/rooms/all/read', {})).status, 200);
+    assert.equal(await f.count(), 2, 'Legacy clients must not mark unseen messages read');
+    await f.read('all', third.id);
+    assert.equal(await f.count(), 1);
+  } finally { stopOwn(); stopPeer(); }
+});
+
+test('reading a private room leaves public unread messages and rejects foreign cursors and nonmembers', async () => {
+  const f = await chatFixture();
+  const publicMessage = await f.message();
+  const privateMessage = await f.message({ roomId: f.room.id });
+  assert.equal(await f.count(), 2);
+  assert.equal((await f.read(f.room.id, publicMessage.id)).status, 404);
+  assert.equal((await f.read('all', privateMessage.id)).status, 404);
+  assert.equal(await f.count(), 2);
+  assert.equal((await f.read(f.room.id, privateMessage.id)).status, 200);
+  assert.equal(await f.count(), 1);
+  const bootstrap = await f.b.request('/api/chat/bootstrap');
+  assert.equal(bootstrap.status, 200, JSON.stringify(bootstrap.data));
+  assert.equal(bootstrap.data.rooms.find(room => room.id === f.room.id).unread, false);
+  const outsider = await user('STUDENT'); const outside = browser();
+  await outside.request('/api/auth/login', { email: outsider.email, password: PASSWORD });
+  assert.equal((await f.read(f.room.id, privateMessage.id, outside)).status, 404);
+  assert.equal((await browser().request('/api/chat/unread')).status, 401);
+  assert.equal((await f.b.request('/api/chat/rooms/all/read', { throughMessageId: publicMessage.id }, { csrf: false })).status, 403);
+  await f.read('all', publicMessage.id);
+  assert.equal(await f.count(), 0);
+});
+
+test('a real message POST increases another account badge and an acknowledged read clears it', async () => {
+  const f = await chatFixture();
+  const recipient = await user('STUDENT'); const inbox = browser();
+  await inbox.request('/api/auth/login', { email: recipient.email, password: PASSWORD });
+  assert.equal(await f.count(inbox), 0);
+  const sent = await f.b.request('/api/chat/rooms/all/messages', { body: 'Message through the actual HTTP write route', clientId: crypto.randomUUID() });
+  assert.equal(sent.status, 200, JSON.stringify(sent.data));
+  assert.equal(await f.count(inbox), 1);
+  assert.equal(await f.count(), 0, 'Sender must not receive an unread badge for their own message');
+  assert.equal((await f.read('all', sent.data.id, inbox)).status, 200);
+  assert.equal(await f.count(inbox), 0);
+});
+
+test('unread counts cap at 100 for +99, then return to exact 99 and zero after reading', async () => {
+  const f = await chatFixture();
+  const rows = Array.from({ length: 101 }, (_, index) => ({ id: crypto.randomUUID(), roomId: 'all', userId: f.peer.id, clientId: crypto.randomUUID(), body: 'Badge limit fixture', createdAt: new Date(+f.baseline + 1000 + index) }));
+  await db.chatMessage.createMany({ data: rows });
+  assert.equal(await f.count(), 100);
+  await f.read('all', rows[1].id);
+  assert.equal(await f.count(), 99);
+  await f.read('all', rows.at(-1).id);
+  assert.equal(await f.count(), 0);
 });

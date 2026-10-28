@@ -9,15 +9,16 @@ import { randomUUID } from 'node:crypto';
 if (process.env.NODE_ENV === 'production') throw new Error('Local demo only');
 const serverDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const demoDir = resolve(process.argv[2] || join(tmpdir(), 'workahead-chat-local'));
-const requireDemo = createRequire(join(demoDir, 'package.json'));
-const { PGlite } = requireDemo('@electric-sql/pglite');
-const { PGLiteSocketServer } = requireDemo('@electric-sql/pglite-socket');
 const requireServer = createRequire(join(serverDir, 'package.json'));
+const { PGlite } = requireServer('@electric-sql/pglite');
+const { PGLiteSocketServer } = requireServer('@electric-sql/pglite-socket');
 const bcrypt = requireServer('bcryptjs');
 const prismaCli = join(serverDir, 'node_modules/prisma/build/index.js');
 const schema = join(serverDir, 'prisma/schema.prisma');
 await mkdir(join(demoDir, 'data'), { recursive: true });
 const db = await PGlite.create(join(demoDir, 'data'));
+// Keep raw SQL defaults aligned with Prisma's UTC timestamps on Windows.
+await db.exec("SET TIME ZONE 'UTC'");
 const initialized = await db.query(`SELECT to_regclass('public."User"') AS existing`);
 if (!initialized.rows[0].existing) {
   const sql = execFileSync(process.execPath, [prismaCli, 'migrate', 'diff', '--from-empty', '--to-schema-datamodel', schema, '--script'], { cwd: serverDir, encoding: 'utf8', env: { ...process.env, DATABASE_URL: 'postgresql://local:local@127.0.0.1:5444/postgres' } });

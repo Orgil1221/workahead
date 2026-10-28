@@ -1,0 +1,1 @@
+ALTER TABLE "ChatMember" ADD COLUMN IF NOT EXISTS "readMessageId" TEXT;

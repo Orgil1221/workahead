@@ -433,6 +433,7 @@ model ChatMember {
   roomId String
   userId String
   readAt DateTime @default(now())
+  readMessageId String?
   room ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@id([roomId, userId])
