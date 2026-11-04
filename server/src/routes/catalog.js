@@ -7,10 +7,13 @@ const router = Router();
 // Public program list (register page) — no auth
 router.get('/programs-public', async (_req, res, next) => {
   try {
-    const universities = await prisma.university.findMany({
-      orderBy: { name: 'asc' },
-      include: { programs: { orderBy: { order: 'asc' } } },
-    });
+    const [universities, questionCount, examCount, courseCount, themeRow] = await Promise.all([
+      prisma.university.findMany({ orderBy: { name: 'asc' }, include: { programs: { orderBy: { order: 'asc' } } } }),
+      prisma.question.count(),
+      prisma.exam.count({ where: { questions: { some: {} } } }),
+      prisma.program.count({ where: { exams: { some: { questions: { some: {} } } } } }),
+      prisma.siteSetting.findUnique({ where: { key: 'landingTheme' } }).catch(() => null),
+    ]);
     const programs = universities.flatMap((u) =>
       u.programs.map((p) => ({
         id: p.id,
@@ -21,8 +24,7 @@ router.get('/programs-public', async (_req, res, next) => {
       }))
     );
     // Админы тогтоосон landing theme — default 'auto' (УБ цаг агаар)
-    const themeRow = await prisma.siteSetting.findUnique({ where: { key: 'landingTheme' } }).catch(() => null);
-    res.json({ programs, landingTheme: themeRow?.value || 'auto' });
+    res.json({ programs, landingTheme: themeRow?.value || 'auto', stats: { questions: questionCount, exams: examCount, courses: courseCount } });
   } catch (e) { next(e); }
 });
 

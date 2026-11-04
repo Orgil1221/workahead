@@ -6,6 +6,7 @@ import { requireAuth, requireAdmin } from '../middleware/auth.js';
 import { rateLimitFlexible } from '../middleware/rateLimitFlexible.js';
 import { badgeCatalog, badgeColors, chatPeople, publicPerson } from '../services/chatBadges.js';
 import { emitChat, subscribeChat } from '../services/chatEvents.js';
+import { advanceRead, unreadCount } from '../services/chatUnread.js';
 
 const router = Router();
 const run = (handler) => async (req, res, next) => { try { await handler(req, res); } catch (error) {
@@ -105,6 +106,14 @@ router.get('/visit', run(async (req, res) => {
   res.json({ hasVisited: Boolean(profile?.hasVisited) });
 }));
 
+router.get('/unread', run(async (req, res) => {
+  const [count, profile] = await Promise.all([
+    unreadCount(prisma, req.user),
+    prisma.chatProfile.findUnique({ where: { userId: req.user.id }, select: { hasVisited: true } }),
+  ]);
+  res.json({ count, hasVisited: Boolean(profile?.hasVisited) });
+}));
+
 router.put('/visit', run(async (req, res) => {
   await prisma.chatProfile.upsert({ where: { userId: req.user.id }, create: { userId: req.user.id, hasVisited: true }, update: { hasVisited: true } });
   res.json({ hasVisited: true });
@@ -114,7 +123,7 @@ router.get('/bootstrap', run(async (req, res) => {
   const publicRoom = await prisma.chatRoom.upsert({ where: { id: 'all' }, create: { id: 'all', kind: 'PUBLIC' }, update: {}, include: { pinnedMessage: { select: { ...replySelect, createdAt: true, mentions: true } } } });
   const [people, rooms, invites, blocks] = await Promise.all([
     chatPeople([req.user.id, ...(publicRoom.pinnedMessage ? messagePeople(publicRoom.pinnedMessage) : [])]),
-    prisma.chatRoom.findMany({ where: { kind: 'DIRECT', ...isMember(req.user.id) }, include: { members: true, messages: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 1, select: { createdAt: true } } }, orderBy: { createdAt: 'desc' }, take: 200 }),
+    prisma.chatRoom.findMany({ where: { kind: 'DIRECT', ...isMember(req.user.id) }, include: { members: true, messages: { where: { userId: { not: req.user.id }, deletedAt: null }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 1, select: { id: true, createdAt: true } } }, orderBy: { createdAt: 'desc' }, take: 200 }),
     prisma.chatInvite.findMany({ where: { OR: [{ senderId: req.user.id }, { recipientId: req.user.id }] }, orderBy: { updatedAt: 'desc' }, take: 100 }),
     prisma.chatBlock.findMany({ where: { OR: [{ userId: req.user.id }, { blockedId: req.user.id }] } }),
   ]);
@@ -124,7 +133,12 @@ router.get('/bootstrap', run(async (req, res) => {
   const pinned = publicRoom.pinnedMessage;
   res.json({ me: people.get(req.user.id), catalog: badgeCatalog, colors: badgeColors,
     pinned: pinned && pinned.roomId === 'all' && !pinned.deletedAt && !hiddenIds.has(pinned.userId) ? { id: pinned.id, body: pinned.body, createdAt: pinned.createdAt, author: publicPerson(people.get(pinned.userId)), mentions: visibleMentions(pinned, people, hiddenIds) } : null,
-    rooms: visibleRooms.map((room) => ({ id: room.id, peer: publicPerson(peers.get(room.members.find((member) => member.userId !== req.user.id)?.userId)), unread: Boolean(room.messages[0] && room.messages[0].createdAt > room.members.find((member) => member.userId === req.user.id).readAt) })),
+    rooms: visibleRooms.map((room) => {
+      const member = room.members.find((item) => item.userId === req.user.id);
+      const latest = room.messages[0];
+      const unread = Boolean(latest && (latest.createdAt > member.readAt || (+latest.createdAt === +member.readAt && member.readMessageId && latest.id > member.readMessageId)));
+      return { id: room.id, peer: publicPerson(peers.get(room.members.find((item) => item.userId !== req.user.id)?.userId)), unread };
+    }),
     invites: invites.filter((invite) => !hiddenIds.has(invite.senderId) && !hiddenIds.has(invite.recipientId)).map((invite) => ({ id: invite.id, status: invite.status, outgoing: invite.senderId === req.user.id, peer: publicPerson(peers.get(invite.senderId === req.user.id ? invite.recipientId : invite.senderId)), roomId: invite.roomId })),
     blocked: blocks.filter((block) => block.userId === req.user.id).map((block) => publicPerson(peers.get(block.blockedId))), hiddenIds: [...hiddenIds],
   });
@@ -297,8 +311,14 @@ router.post('/rooms/:roomId/messages', rateLimitFlexible('chatMessage'), run(asy
 }));
 
 router.post('/rooms/:roomId/read', run(async (req, res) => {
-  await roomAccess(prisma, req.params.roomId, req.user.id);
-  await prisma.chatMember.updateMany({ where: { roomId: req.params.roomId, userId: req.user.id }, data: { readAt: new Date() } });
+  const roomId = idSchema.parse(req.params.roomId);
+  await roomAccess(prisma, roomId, req.user.id);
+  // Older clients lack a visible-message cursor; don't consume unseen arrivals.
+  if (!req.body?.throughMessageId) return res.json({ ok: true });
+  const messageId = idSchema.parse(req.body.throughMessageId);
+  const message = await prisma.chatMessage.findFirst({ where: { id: messageId, roomId }, select: { id: true, roomId: true, userId: true, createdAt: true } });
+  if (!message || await blocked(prisma, req.user.id, message.userId)) fail(404, 'Мессеж боломжгүй байна.');
+  if (await advanceRead(prisma, req.user, message)) emitChat({ type: 'read', roomId }, [req.user.id]);
   res.json({ ok: true });
 }));
 

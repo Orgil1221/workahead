@@ -16,6 +16,7 @@ process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = crypto.randomBytes(32).toString('hex');
 process.env.OTP_HASH_SECRET = crypto.randomBytes(32).toString('hex');
 process.env.CSRF_SECRET = crypto.randomBytes(32).toString('hex');
+process.env.ADMIN_OTP_RECIPIENT = 'private-security-mailbox@example.test';
 process.env.RATE_LIMIT_DISABLED = '1';
 delete process.env.REDIS_URL;
 const run = promisify(execFile);
@@ -55,6 +56,9 @@ before(async () => {
   const { rateLimitFlexible } = await import('../src/middleware/rateLimitFlexible.js');
   const { installCsrf } = await import('../src/middleware/csrf.js');
   const adminUsers = (await import('../src/routes/admin/users.js')).default;
+  const chat = (await import('../src/routes/chat.js')).default;
+  const notifications = (await import('../src/routes/notifications.js')).default;
+  const catalog = (await import('../src/routes/catalog.js')).default;
   mfaModule = await import('../src/services/adminMfa.js');
   const app = express();
   app.use(express.json(), cookieParser());
@@ -65,6 +69,9 @@ before(async () => {
     return true;
   } }));
   app.use('/api/admin/users', adminUsers);
+  app.use('/api/chat', chat);
+  app.use('/api/notifications', notifications);
+  app.use('/api', catalog);
   app.get('/protected', requireAuth, requireAdmin, (_req, res) => res.json({ ok: true }));
   app.post('/limited', rateLimitFlexible('auth'), (_req, res) => res.json({ ok: true }));
   app.post('/limited-account', rateLimitFlexible('loginAccount'), (_req, res) => res.json({ ok: true }));
@@ -80,6 +87,8 @@ after(async () => {
   if (db && databaseReady) {
     await db.user.deleteMany({ where: { email: { endsWith: '@test.invalid' } } });
     await db.emailOtp.deleteMany({ where: { email: { endsWith: '@test.invalid' } } });
+    await db.chatRoom.deleteMany({ where: { id: { startsWith: 'unread-test-' } } });
+    await db.university.deleteMany({ where: { name: { startsWith: 'integration-content-' } } });
   }
   if (db) await db.$disconnect();
   if (socket) await socket.stop();
@@ -117,8 +126,9 @@ async function begin(u, b) {
   const result = await b.request('/api/auth/login', { email: u.email, password: PASSWORD });
   assert.equal(result.status, 200, JSON.stringify(result.data));
   assert.equal(result.data.mfaRequired, true);
+  assert.deepEqual(Object.keys(result.data).sort(), ['expiresAt', 'mfaRequired']);
   assert.equal(deliveries.length, before + 1);
-  assert.equal(deliveries.at(-1).to, 'L.monhorgil2007@gmail.com');
+  assert.equal(deliveries.at(-1).to, process.env.ADMIN_OTP_RECIPIENT);
   return { result, otp: deliveries.at(-1).otp };
 }
 async function verified(u = null, b = browser()) {
@@ -154,6 +164,33 @@ test('password + browser-bound OTP issues a 24h admin session and hides secrets'
   const claims = jwt.decode(b.cookies.get('wa_token'));
   assert.equal(claims.adminDeviceId, device.id);
   assert.ok(claims.exp * 1000 <= +device.expiresAt);
+});
+
+test('retrying a pending admin challenge does not disclose its delivery address', async () => {
+  const u = await user(); const b = browser();
+  const { result: first } = await begin(u, b);
+  const count = deliveries.length;
+  const retry = await b.request('/api/auth/login', { email: u.email, password: PASSWORD });
+  assert.equal(retry.status, 200);
+  assert.deepEqual(retry.data, first.data);
+  assert.equal(deliveries.length, count);
+  assert.equal(JSON.stringify(retry.data).includes(process.env.ADMIN_OTP_RECIPIENT), false);
+});
+
+test('password recovery hides admin routing for admin, student and nonexistent accounts', async () => {
+  const admin = await user(); const student = await user('STUDENT');
+  for (const [email, recipient] of [
+    [admin.email, process.env.ADMIN_OTP_RECIPIENT],
+    [student.email, student.email],
+    [`missing-${crypto.randomUUID()}@test.invalid`, null],
+  ]) {
+    const count = deliveries.length;
+    const response = await browser().request('/api/auth/forgot-password', { email });
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.data, { ok: true });
+    assert.equal(deliveries.length, count + (recipient ? 1 : 0));
+    if (recipient) assert.equal(deliveries.at(-1).to, recipient);
+  }
 });
 
 test('same browser reuses fixed trust; another browser and a legacy account timestamp cannot bypass OTP', async () => {
@@ -236,7 +273,7 @@ test('admin password recovery goes to the fixed mailbox, consumes the code once 
   const recovery = browser();
   assert.equal((await recovery.request('/api/auth/forgot-password', { email: u.email })).status, 200);
   const mail = deliveries.at(-1);
-  assert.equal(mail.to, 'L.monhorgil2007@gmail.com');
+  assert.equal(mail.to, process.env.ADMIN_OTP_RECIPIENT);
   assert.equal(mail.purpose, 'reset');
   const payload = { email: u.email, otp: mail.otp, newPassword: PASSWORD + '-reset' };
   const results = await Promise.all([recovery, browser()].map((client) => client.request('/api/auth/reset-password', payload)));
@@ -404,4 +441,215 @@ test('account rate limit shares a budget across case, whitespace and changing fo
     assert.equal(last.status, 429);
     assert.equal((await b.request('/limited-account', { email: 'another-account@example.invalid' })).status, 200);
   } finally { process.env.NODE_ENV = 'test'; process.env.RATE_LIMIT_DISABLED = '1'; }
+});
+
+async function chatFixture() {
+  const baseline = new Date(Date.now() - 60000);
+  await db.chatRoom.upsert({ where: { id: 'all' }, create: { id: 'all', kind: 'PUBLIC' }, update: {} });
+  await db.chatMessage.deleteMany({ where: { roomId: 'all', user: { email: { endsWith: '@test.invalid' } } } });
+  const viewer = await user('STUDENT');
+  const peer = await user('STUDENT');
+  await db.user.update({ where: { id: viewer.id }, data: { createdAt: baseline } });
+  const b = browser();
+  assert.equal((await b.request('/api/auth/login', { email: viewer.email, password: PASSWORD })).status, 200);
+  const room = await db.chatRoom.create({ data: { id: `unread-test-${crypto.randomUUID()}`, members: { create: [viewer, peer].map(u => ({ userId: u.id, readAt: baseline })) } } });
+  let sequence = 0;
+  const message = (data = {}) => db.chatMessage.create({ data: {
+    roomId: 'all', userId: peer.id, clientId: crypto.randomUUID(), body: 'Unread integration message',
+    createdAt: new Date(+baseline + 1000 + sequence++), ...data,
+  } });
+  const count = async (client = b) => {
+    const result = await client.request('/api/chat/unread');
+    assert.equal(result.status, 200, JSON.stringify(result.data));
+    return result.data.count;
+  };
+  const read = (roomId, throughMessageId, client = b) => client.request(`/api/chat/rooms/${roomId}/read`, { throughMessageId });
+  return { viewer, peer, b, room, baseline, message, count, read };
+}
+
+test('unread badge counts incoming public and private messages, excluding own, deleted, blocked and inaccessible history', async () => {
+  const f = await chatFixture();
+  assert.equal(await f.count(), 0);
+  const hidden = await user('STUDENT'); const outsider = await user('STUDENT');
+  await db.chatBlock.create({ data: { userId: hidden.id, blockedId: f.viewer.id } });
+  const blockedRoom = await db.chatRoom.create({ data: { id: `unread-test-${crypto.randomUUID()}`, members: { create: [f.viewer, hidden].map(u => ({ userId: u.id, readAt: f.baseline })) } } });
+  const foreignRoom = await db.chatRoom.create({ data: { id: `unread-test-${crypto.randomUUID()}`, members: { create: [f.peer, outsider].map(u => ({ userId: u.id, readAt: f.baseline })) } } });
+  await f.message(); await f.message();
+  await f.message({ roomId: f.room.id });
+  await f.message({ userId: f.viewer.id });
+  await f.message({ roomId: f.room.id, userId: f.viewer.id });
+  await f.message({ deletedAt: new Date() });
+  await f.message({ createdAt: new Date(+f.baseline - 1000) });
+  await f.message({ userId: hidden.id });
+  await f.message({ roomId: blockedRoom.id, userId: hidden.id });
+  await f.message({ roomId: foreignRoom.id });
+  assert.deepEqual((await f.b.request('/api/chat/unread')).data, { count: 3, hasVisited: false });
+  await f.b.request('/api/chat/visit', {}, { method: 'PUT' });
+  assert.deepEqual((await f.b.request('/api/chat/unread')).data, { count: 3, hasVisited: true });
+});
+
+test('read receipts preserve unseen arrivals and never rewind across tabs, including identical timestamps', async () => {
+  const f = await chatFixture();
+  const stamp = new Date(+f.baseline + 1000);
+  const prefix = crypto.randomUUID();
+  const first = await f.message({ id: `${prefix}-a`, createdAt: stamp });
+  const second = await f.message({ id: `${prefix}-b`, createdAt: stamp });
+  const third = await f.message({ id: `${prefix}-c`, createdAt: stamp });
+  assert.equal(await f.count(), 3);
+  const { subscribeChat } = await import('../src/services/chatEvents.js');
+  const ownEvents = []; const peerEvents = [];
+  const stopOwn = subscribeChat(f.viewer.id, e => ownEvents.push(e), () => {});
+  const stopPeer = subscribeChat(f.peer.id, e => peerEvents.push(e), () => {});
+  try {
+    assert.equal((await f.read('all', second.id)).status, 200);
+    assert.equal(await f.count(), 1);
+    assert.deepEqual(ownEvents, [{ type: 'read', roomId: 'all' }]);
+    assert.deepEqual(peerEvents, []);
+    const otherTab = browser(Object.fromEntries(f.b.cookies));
+    assert.equal((await f.read('all', first.id, otherTab)).status, 200);
+    assert.equal(await f.count(otherTab), 1);
+    await f.message({ createdAt: new Date(+stamp + 1) });
+    assert.equal(await f.count(), 2);
+    assert.equal((await f.b.request('/api/chat/rooms/all/read', {})).status, 200);
+    assert.equal(await f.count(), 2, 'Legacy clients must not mark unseen messages read');
+    await f.read('all', third.id);
+    assert.equal(await f.count(), 1);
+  } finally { stopOwn(); stopPeer(); }
+});
+
+test('reading a private room leaves public unread messages and rejects foreign cursors and nonmembers', async () => {
+  const f = await chatFixture();
+  const publicMessage = await f.message();
+  const privateMessage = await f.message({ roomId: f.room.id });
+  assert.equal(await f.count(), 2);
+  assert.equal((await f.read(f.room.id, publicMessage.id)).status, 404);
+  assert.equal((await f.read('all', privateMessage.id)).status, 404);
+  assert.equal(await f.count(), 2);
+  assert.equal((await f.read(f.room.id, privateMessage.id)).status, 200);
+  assert.equal(await f.count(), 1);
+  const bootstrap = await f.b.request('/api/chat/bootstrap');
+  assert.equal(bootstrap.status, 200, JSON.stringify(bootstrap.data));
+  assert.equal(bootstrap.data.rooms.find(room => room.id === f.room.id).unread, false);
+  const outsider = await user('STUDENT'); const outside = browser();
+  await outside.request('/api/auth/login', { email: outsider.email, password: PASSWORD });
+  assert.equal((await f.read(f.room.id, privateMessage.id, outside)).status, 404);
+  assert.equal((await browser().request('/api/chat/unread')).status, 401);
+  assert.equal((await f.b.request('/api/chat/rooms/all/read', { throughMessageId: publicMessage.id }, { csrf: false })).status, 403);
+  await f.read('all', publicMessage.id);
+  assert.equal(await f.count(), 0);
+});
+
+test('a real message POST increases another account badge and an acknowledged read clears it', async () => {
+  const f = await chatFixture();
+  const recipient = await user('STUDENT'); const inbox = browser();
+  await inbox.request('/api/auth/login', { email: recipient.email, password: PASSWORD });
+  assert.equal(await f.count(inbox), 0);
+  const sent = await f.b.request('/api/chat/rooms/all/messages', { body: 'Message through the actual HTTP write route', clientId: crypto.randomUUID() });
+  assert.equal(sent.status, 200, JSON.stringify(sent.data));
+  assert.equal(await f.count(inbox), 1);
+  assert.equal(await f.count(), 0, 'Sender must not receive an unread badge for their own message');
+  assert.equal((await f.read('all', sent.data.id, inbox)).status, 200);
+  assert.equal(await f.count(inbox), 0);
+});
+
+test('unread counts cap at 100 for +99, then return to exact 99 and zero after reading', async () => {
+  const f = await chatFixture();
+  const rows = Array.from({ length: 101 }, (_, index) => ({ id: crypto.randomUUID(), roomId: 'all', userId: f.peer.id, clientId: crypto.randomUUID(), body: 'Badge limit fixture', createdAt: new Date(+f.baseline + 1000 + index) }));
+  await db.chatMessage.createMany({ data: rows });
+  assert.equal(await f.count(), 100);
+  await f.read('all', rows[1].id);
+  assert.equal(await f.count(), 99);
+  await f.read('all', rows.at(-1).id);
+  assert.equal(await f.count(), 0);
+});
+
+async function notificationFixture() {
+  await db.notification.deleteMany({ where: { createdBy: { email: { endsWith: '@test.invalid' } } } });
+  const author = await user(); const reader = await user('STUDENT');
+  const b = browser();
+  await b.request('/api/auth/login', { email: reader.email, password: PASSWORD });
+  const create = (data = {}) => db.notification.create({ data: { title: 'Notification fixture', body: 'Read state fixture', createdById: author.id, ...data } });
+  return { author, reader, b, create };
+}
+
+test('notification dots clear for the reader, persist after refresh and light up for new arrivals', async () => {
+  const f = await notificationFixture();
+  assert.equal((await f.b.request('/api/notifications')).data.unreadCount, 0);
+  const first = await f.create();
+  const snapshot = await f.b.request('/api/notifications');
+  assert.equal(snapshot.data.unreadCount, 1);
+  assert.equal(snapshot.data.notifications[0].isRead, false);
+  // A notification arriving after the displayed snapshot must remain unread.
+  const second = await f.create();
+  const read = await f.b.request('/api/notifications/read', { ids: [first.id, first.id] });
+  assert.equal(read.status, 200, JSON.stringify(read.data));
+  assert.deepEqual(read.data.readIds, [first.id]);
+  const refreshed = await browser(Object.fromEntries(f.b.cookies)).request('/api/notifications');
+  assert.equal(refreshed.data.unreadCount, 1);
+  assert.equal(refreshed.data.notifications.find(n => n.id === first.id).isRead, true);
+  assert.equal(refreshed.data.notifications.find(n => n.id === second.id).isRead, false);
+  await f.b.request('/api/notifications/read', { ids: [first.id, second.id] });
+  assert.equal((await f.b.request('/api/notifications')).data.unreadCount, 0);
+  const other = await user('STUDENT'); const otherBrowser = browser();
+  await otherBrowser.request('/api/auth/login', { email: other.email, password: PASSWORD });
+  assert.equal((await otherBrowser.request('/api/notifications')).data.unreadCount, 2);
+  await f.create();
+  assert.equal((await f.b.request('/api/notifications')).data.unreadCount, 1);
+});
+
+test('notification receipts reject unauthenticated/CSRF requests and cannot mark another program content', async () => {
+  const f = await notificationFixture();
+  const uni = await db.university.create({ data: { name: `integration-content-${crypto.randomUUID()}` } });
+  const program = await db.program.create({ data: { name: 'Restricted program', universityId: uni.id } });
+  const hidden = await f.create({ programId: program.id }); const visible = await f.create();
+  assert.deepEqual((await f.b.request('/api/notifications')).data.notifications.map(n => n.id), [visible.id]);
+  const read = await f.b.request('/api/notifications/read', { ids: [hidden.id, visible.id] });
+  assert.deepEqual(read.data.readIds, [visible.id]);
+  assert.equal(await db.notificationRead.count({ where: { userId: f.reader.id, notificationId: hidden.id } }), 0);
+  assert.equal((await browser().request('/api/notifications/read', { ids: [visible.id] })).status, 401);
+  assert.equal((await f.b.request('/api/notifications/read', { ids: [visible.id] }, { csrf: false })).status, 403);
+  assert.equal((await f.b.request('/api/notifications/read', { ids: [] })).status, 400);
+  assert.equal((await f.b.request('/api/notifications/read', { ids: Array(51).fill(visible.id) })).status, 400);
+  await db.user.update({ where: { id: f.reader.id }, data: { programId: program.id } });
+  assert.equal((await f.b.request('/api/notifications')).data.unreadCount, 1);
+});
+
+test('admin notification create/delete emits refresh hints; receipt events are scoped to the reader', async () => {
+  const f = await notificationFixture(); const admin = await verified(f.author);
+  const { subscribeChat } = await import('../src/services/chatEvents.js');
+  const readerEvents = [], adminEvents = [];
+  const stopReader = subscribeChat(f.reader.id, event => readerEvents.push(event), () => {});
+  const stopAdmin = subscribeChat(f.author.id, event => adminEvents.push(event), () => {});
+  try {
+    const sent = await admin.b.request('/api/notifications', { title: 'New exam', body: 'New practice questions' });
+    assert.equal(sent.status, 201, JSON.stringify(sent.data));
+    assert.deepEqual(readerEvents, [{ type: 'notifications' }]);
+    await f.b.request('/api/notifications/read', { ids: [sent.data.notification.id] });
+    assert.deepEqual(readerEvents.at(-1), { type: 'notifications-read' });
+    assert.equal(adminEvents.length, 1);
+    assert.equal((await admin.b.request(`/api/notifications/${sent.data.notification.id}`, undefined, { method: 'DELETE' })).status, 200);
+    assert.deepEqual(readerEvents.at(-1), { type: 'notifications' });
+    assert.equal(await db.notificationRead.count({ where: { notificationId: sent.data.notification.id } }), 0);
+    assert.equal((await f.b.request('/api/notifications')).data.unreadCount, 0);
+  } finally { stopReader(); stopAdmin(); }
+});
+
+test('public landing counts actual questions and only nonempty exams/courses without exposing answers', async () => {
+  const publicBrowser = browser();
+  const before = await publicBrowser.request('/api/programs-public');
+  assert.equal(before.status, 200);
+  const uni = await db.university.create({ data: { name: `integration-content-${crypto.randomUUID()}` } });
+  const course = await db.program.create({ data: { name: 'Landing course', universityId: uni.id } });
+  await db.program.create({ data: { name: 'Registration major without exams', universityId: uni.id } });
+  const exam = await db.exam.create({ data: { programId: course.id, code: crypto.randomUUID(), title: 'Practice exam', year: 2026 } });
+  await db.exam.create({ data: { programId: course.id, code: crypto.randomUUID(), title: 'Empty exam', year: 2026 } });
+  await db.question.createMany({ data: [1, 2, 3].map(index => ({ examId: exam.id, prompt: `Private question ${index}`, answer: 'PRIVATE_CORRECT_ANSWER', correctChoice: 'C' })) });
+  const result = await publicBrowser.request('/api/programs-public');
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.data.stats, { questions: before.data.stats.questions + 3, exams: before.data.stats.exams + 1, courses: before.data.stats.courses + 1 });
+  assert.equal(JSON.stringify(result.data).includes('PRIVATE_CORRECT_ANSWER'), false);
+  assert.equal(JSON.stringify(result.data).includes('Private question'), false);
+  assert.ok(Array.isArray(result.data.programs));
+  await db.question.deleteMany({ where: { examId: exam.id } });
+  assert.deepEqual((await publicBrowser.request('/api/programs-public')).data.stats, before.data.stats);
 });
