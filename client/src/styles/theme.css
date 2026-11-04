@@ -80,7 +80,7 @@ h3 { font-size: 1.05rem; }
   flex-shrink: 0;
   width: 9px; height: 9px;
   border-radius: 50%;
-  background: var(--accent);
+  background: #dc2626;
   box-shadow: 0 0 0 2px rgba(160, 49, 35, .18);
 }
 .nav-section { font-size: .7rem; text-transform: uppercase; letter-spacing: .12em; color: var(--ink-faint); padding: 16px 12px 4px; }

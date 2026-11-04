@@ -57,6 +57,8 @@ before(async () => {
   const { installCsrf } = await import('../src/middleware/csrf.js');
   const adminUsers = (await import('../src/routes/admin/users.js')).default;
   const chat = (await import('../src/routes/chat.js')).default;
+  const notifications = (await import('../src/routes/notifications.js')).default;
+  const catalog = (await import('../src/routes/catalog.js')).default;
   mfaModule = await import('../src/services/adminMfa.js');
   const app = express();
   app.use(express.json(), cookieParser());
@@ -68,6 +70,8 @@ before(async () => {
   } }));
   app.use('/api/admin/users', adminUsers);
   app.use('/api/chat', chat);
+  app.use('/api/notifications', notifications);
+  app.use('/api', catalog);
   app.get('/protected', requireAuth, requireAdmin, (_req, res) => res.json({ ok: true }));
   app.post('/limited', rateLimitFlexible('auth'), (_req, res) => res.json({ ok: true }));
   app.post('/limited-account', rateLimitFlexible('loginAccount'), (_req, res) => res.json({ ok: true }));
@@ -84,6 +88,7 @@ after(async () => {
     await db.user.deleteMany({ where: { email: { endsWith: '@test.invalid' } } });
     await db.emailOtp.deleteMany({ where: { email: { endsWith: '@test.invalid' } } });
     await db.chatRoom.deleteMany({ where: { id: { startsWith: 'unread-test-' } } });
+    await db.university.deleteMany({ where: { name: { startsWith: 'integration-content-' } } });
   }
   if (db) await db.$disconnect();
   if (socket) await socket.stop();
@@ -556,4 +561,95 @@ test('unread counts cap at 100 for +99, then return to exact 99 and zero after r
   assert.equal(await f.count(), 99);
   await f.read('all', rows.at(-1).id);
   assert.equal(await f.count(), 0);
+});
+
+async function notificationFixture() {
+  await db.notification.deleteMany({ where: { createdBy: { email: { endsWith: '@test.invalid' } } } });
+  const author = await user(); const reader = await user('STUDENT');
+  const b = browser();
+  await b.request('/api/auth/login', { email: reader.email, password: PASSWORD });
+  const create = (data = {}) => db.notification.create({ data: { title: 'Notification fixture', body: 'Read state fixture', createdById: author.id, ...data } });
+  return { author, reader, b, create };
+}
+
+test('notification dots clear for the reader, persist after refresh and light up for new arrivals', async () => {
+  const f = await notificationFixture();
+  assert.equal((await f.b.request('/api/notifications')).data.unreadCount, 0);
+  const first = await f.create();
+  const snapshot = await f.b.request('/api/notifications');
+  assert.equal(snapshot.data.unreadCount, 1);
+  assert.equal(snapshot.data.notifications[0].isRead, false);
+  // A notification arriving after the displayed snapshot must remain unread.
+  const second = await f.create();
+  const read = await f.b.request('/api/notifications/read', { ids: [first.id, first.id] });
+  assert.equal(read.status, 200, JSON.stringify(read.data));
+  assert.deepEqual(read.data.readIds, [first.id]);
+  const refreshed = await browser(Object.fromEntries(f.b.cookies)).request('/api/notifications');
+  assert.equal(refreshed.data.unreadCount, 1);
+  assert.equal(refreshed.data.notifications.find(n => n.id === first.id).isRead, true);
+  assert.equal(refreshed.data.notifications.find(n => n.id === second.id).isRead, false);
+  await f.b.request('/api/notifications/read', { ids: [first.id, second.id] });
+  assert.equal((await f.b.request('/api/notifications')).data.unreadCount, 0);
+  const other = await user('STUDENT'); const otherBrowser = browser();
+  await otherBrowser.request('/api/auth/login', { email: other.email, password: PASSWORD });
+  assert.equal((await otherBrowser.request('/api/notifications')).data.unreadCount, 2);
+  await f.create();
+  assert.equal((await f.b.request('/api/notifications')).data.unreadCount, 1);
+});
+
+test('notification receipts reject unauthenticated/CSRF requests and cannot mark another program content', async () => {
+  const f = await notificationFixture();
+  const uni = await db.university.create({ data: { name: `integration-content-${crypto.randomUUID()}` } });
+  const program = await db.program.create({ data: { name: 'Restricted program', universityId: uni.id } });
+  const hidden = await f.create({ programId: program.id }); const visible = await f.create();
+  assert.deepEqual((await f.b.request('/api/notifications')).data.notifications.map(n => n.id), [visible.id]);
+  const read = await f.b.request('/api/notifications/read', { ids: [hidden.id, visible.id] });
+  assert.deepEqual(read.data.readIds, [visible.id]);
+  assert.equal(await db.notificationRead.count({ where: { userId: f.reader.id, notificationId: hidden.id } }), 0);
+  assert.equal((await browser().request('/api/notifications/read', { ids: [visible.id] })).status, 401);
+  assert.equal((await f.b.request('/api/notifications/read', { ids: [visible.id] }, { csrf: false })).status, 403);
+  assert.equal((await f.b.request('/api/notifications/read', { ids: [] })).status, 400);
+  assert.equal((await f.b.request('/api/notifications/read', { ids: Array(51).fill(visible.id) })).status, 400);
+  await db.user.update({ where: { id: f.reader.id }, data: { programId: program.id } });
+  assert.equal((await f.b.request('/api/notifications')).data.unreadCount, 1);
+});
+
+test('admin notification create/delete emits refresh hints; receipt events are scoped to the reader', async () => {
+  const f = await notificationFixture(); const admin = await verified(f.author);
+  const { subscribeChat } = await import('../src/services/chatEvents.js');
+  const readerEvents = [], adminEvents = [];
+  const stopReader = subscribeChat(f.reader.id, event => readerEvents.push(event), () => {});
+  const stopAdmin = subscribeChat(f.author.id, event => adminEvents.push(event), () => {});
+  try {
+    const sent = await admin.b.request('/api/notifications', { title: 'New exam', body: 'New practice questions' });
+    assert.equal(sent.status, 201, JSON.stringify(sent.data));
+    assert.deepEqual(readerEvents, [{ type: 'notifications' }]);
+    await f.b.request('/api/notifications/read', { ids: [sent.data.notification.id] });
+    assert.deepEqual(readerEvents.at(-1), { type: 'notifications-read' });
+    assert.equal(adminEvents.length, 1);
+    assert.equal((await admin.b.request(`/api/notifications/${sent.data.notification.id}`, undefined, { method: 'DELETE' })).status, 200);
+    assert.deepEqual(readerEvents.at(-1), { type: 'notifications' });
+    assert.equal(await db.notificationRead.count({ where: { notificationId: sent.data.notification.id } }), 0);
+    assert.equal((await f.b.request('/api/notifications')).data.unreadCount, 0);
+  } finally { stopReader(); stopAdmin(); }
+});
+
+test('public landing counts actual questions and only nonempty exams/courses without exposing answers', async () => {
+  const publicBrowser = browser();
+  const before = await publicBrowser.request('/api/programs-public');
+  assert.equal(before.status, 200);
+  const uni = await db.university.create({ data: { name: `integration-content-${crypto.randomUUID()}` } });
+  const course = await db.program.create({ data: { name: 'Landing course', universityId: uni.id } });
+  await db.program.create({ data: { name: 'Registration major without exams', universityId: uni.id } });
+  const exam = await db.exam.create({ data: { programId: course.id, code: crypto.randomUUID(), title: 'Practice exam', year: 2026 } });
+  await db.exam.create({ data: { programId: course.id, code: crypto.randomUUID(), title: 'Empty exam', year: 2026 } });
+  await db.question.createMany({ data: [1, 2, 3].map(index => ({ examId: exam.id, prompt: `Private question ${index}`, answer: 'PRIVATE_CORRECT_ANSWER', correctChoice: 'C' })) });
+  const result = await publicBrowser.request('/api/programs-public');
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.data.stats, { questions: before.data.stats.questions + 3, exams: before.data.stats.exams + 1, courses: before.data.stats.courses + 1 });
+  assert.equal(JSON.stringify(result.data).includes('PRIVATE_CORRECT_ANSWER'), false);
+  assert.equal(JSON.stringify(result.data).includes('Private question'), false);
+  assert.ok(Array.isArray(result.data.programs));
+  await db.question.deleteMany({ where: { examId: exam.id } });
+  assert.deepEqual((await publicBrowser.request('/api/programs-public')).data.stats, before.data.stats);
 });

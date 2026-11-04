@@ -7,6 +7,7 @@ import { FestiveDecor, WeatherCanvas, WeatherIcon } from '../components/LandingA
 import './Landing.css';
 
 const themes = ['auto', 'clear', 'rain', 'snow', 'newyear'];
+const countFormat = new Intl.NumberFormat('en-US');
 const steps = [
   { number: '01', title: 'Шалгалтаа сонго', text: 'Хичээл, жил, хувилбараар нь өмнөх шалгалтуудаас сонгоно.' },
   { number: '02', title: 'Өөрөө бодож ажилла', text: 'Тестийн хариулт сонгох эсвэл математик гараар бодолтоо оруулна.' },
@@ -43,6 +44,28 @@ function weatherEffect(code) {
   return 'clear';
 }
 
+function QuestionBank({ stats, status, onRetry }) {
+  const count = (key) => stats ? countFormat.format(stats[key]) : '—';
+  return <section className="wa-bank" id="question-bank" aria-labelledby="question-bank-title" aria-busy={status === 'loading'}>
+    <div className="wa-bank__intro">
+      <p className="wa-eyebrow"><FeatureIcon name="book" />АСУУЛТЫН САН</p>
+      <h2 id="question-bank-title">Давтах бодлогууд чинь<br /><span>нэг дор.</span></h2>
+      <p>Хичээлээ сонгоод өмнөх шалгалтын асуултуудаар ажилла. Хариугаа шалгаж, алдсан бодлогоо дахин давт.</p>
+      <Link to="/register" className="wa-bank__link">Асуултуудаа үзэх<ArrowIcon /></Link>
+    </div>
+    <div className="wa-bank__numbers">
+      <dl className="wa-bank__total"><dt>Санд бүртгэлтэй нийт асуулт</dt><dd>{count('questions')}<span>асуулт</span></dd></dl>
+      <div className="wa-bank__detail">
+        <dl><dt>Асуулттай шалгалт</dt><dd>{count('exams')}</dd></dl>
+        <dl><dt>Бэлтгэх хичээл</dt><dd>{count('courses')}</dd></dl>
+      </div>
+      <div className="wa-bank__status" role="status">
+        {status === 'loading' ? 'Сангийн мэдээллийг ачаалж байна…' : status === 'error' ? <>Тоог түр ачаалж чадсангүй.<button type="button" onClick={onRetry}>Дахин ачаалах</button></> : 'Асуултын сангийн одоогийн мэдээлэл'}
+      </div>
+    </div>
+  </section>;
+}
+
 function ExampleQuestion() {
   const [answer, setAnswer] = useState(null);
   const correct = answer === 'B';
@@ -65,6 +88,8 @@ export default function Landing({ preview = false }) {
   const { user } = useAuth();
   const [adminTheme, setAdminTheme] = useState('auto');
   const [stats, setStats] = useState(null);
+  const [statsStatus, setStatsStatus] = useState('loading');
+  const [statsRetry, setStatsRetry] = useState(0);
   const [weather, setWeather] = useState(null);
   const [paused, setPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -83,6 +108,8 @@ export default function Landing({ preview = false }) {
 
   useEffect(() => {
     if (user && !localPreview) return;
+    let active = true;
+    setStatsStatus('loading');
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
     fetch('/api/programs-public', { signal: controller.signal })
@@ -90,10 +117,12 @@ export default function Landing({ preview = false }) {
       .then((data) => {
         if (controller.signal.aborted) return;
         if (themes.includes(data.landingTheme)) setAdminTheme(data.landingTheme);
-        if (Array.isArray(data.programs)) setStats({ courses: data.programs.length, universities: new Set(data.programs.map((program) => program.universityName).filter(Boolean)).size });
-      }).catch(() => {}).finally(() => clearTimeout(timeout));
-    return () => { clearTimeout(timeout); controller.abort(); };
-  }, [user, localPreview]);
+        if (!['questions', 'exams', 'courses'].every(key => Number.isSafeInteger(data.stats?.[key]) && data.stats[key] >= 0)) throw new Error('Stats unavailable');
+        setStats(data.stats);
+        setStatsStatus('ready');
+      }).catch(() => { if (active) setStatsStatus('error'); }).finally(() => clearTimeout(timeout));
+    return () => { active = false; clearTimeout(timeout); controller.abort(); };
+  }, [user, localPreview, statsRetry]);
 
   useEffect(() => {
     if (user && !localPreview) return;
@@ -111,7 +140,7 @@ export default function Landing({ preview = false }) {
 
   return <div className="landing" data-wtheme={effect} data-motion={motionOff ? 'off' : 'on'}>
     <WeatherCanvas mode={effect} paused={motionOff} />
-    <header className="wa-nav"><div className="wa-nav__inner"><Link to="/" className="wa-logo">Work<span>·</span>Ahead<span className="wa-logo__edition">СУРАЛЦАХ ОРОН ЗАЙ</span></Link><nav className="wa-nav__links" aria-label="Танилцуулга"><a href="#how">Хэрхэн ажиллах вэ</a><a href="#features">Боломжууд</a><a href="#faq">Асуулт, хариулт</a></nav><div className="wa-nav__actions"><ThemeToggle compact /><Link to="/login" className="wa-login">Нэвтрэх<ArrowIcon /></Link></div></div></header>
+    <header className="wa-nav"><div className="wa-nav__inner"><Link to="/" className="wa-logo">Work<span>·</span>Ahead<span className="wa-logo__edition">СУРАЛЦАХ ОРОН ЗАЙ</span></Link><nav className="wa-nav__links" aria-label="Танилцуулга"><a href="#question-bank">Асуултын сан</a><a href="#how">Хэрхэн ажиллах вэ</a><a href="#faq">Асуулт, хариулт</a></nav><div className="wa-nav__actions"><ThemeToggle compact /><Link to="/login" className="wa-login">Нэвтрэх<ArrowIcon /></Link></div></div></header>
     <main className="wa-main">
       <div className="wa-hero-scene">
         <div className="wa-atmosphere" aria-hidden="true" />
@@ -128,14 +157,14 @@ export default function Landing({ preview = false }) {
             <p className="wa-hero__sub">Өмнөх жилүүдийн бодит шалгалтуудыг ажиллаж, хариугаа шалгаад, ойлгоогүй хэсгээ тайлбартай нь давтаарай.</p>
             <div className="wa-hero__actions"><Link to="/register" className="wa-button wa-button--primary">Бэлтгэлээ эхлүүлэх<ArrowIcon /></Link><a href="#how" className="wa-button wa-button--text">Хэрхэн ажилладаг вэ<span aria-hidden="true">↙</span></a></div>
             <div className="wa-hero__trust"><span>✓ Үнэгүй шалгалтаар эхлэх</span><span>✓ Утаснаасаа ажиллах</span></div>
+            <a href="#question-bank" className="wa-bank-peek"><span className="wa-bank-peek__icon"><FeatureIcon name="book" /></span><span>{stats ? <><strong>{countFormat.format(stats.questions)}</strong> асуулттай сан</> : <strong>Асуултын сантай танилцах</strong>}<small>Улирлын болон явцын шалгалтууд</small></span><ArrowIcon /></a>
             <div className="wa-season-status">{effect !== 'clear' && <span className="wa-season-label"><WeatherIcon mode={effect} />{effect === 'newyear' ? 'Шинэ жилийн уур амьсгал' : effect === 'snow' ? 'Цастай өдрийн бэлтгэл' : 'Бороотой өдрийн бэлтгэл'}</span>}{adminTheme === 'auto' && weather && <span className="wa-weather-label">Улаанбаатар · {weather.temperature}°C</span>}{effect !== 'clear' && <button className="wa-motion-control" type="button" aria-pressed={motionOff} disabled={reducedMotion} onClick={() => setPaused((current) => !current)}>{reducedMotion ? 'Хөдөлгөөн багасгасан' : paused ? '▷ Эффект тоглуулах' : 'Ⅱ Эффект зогсоох'}</button>}</div>
           </div>
           <div className="wa-hero__visual"><div className="wa-visual-halo" aria-hidden="true" /><ExampleQuestion /></div>
         </section>
         {(effect === 'snow' || effect === 'newyear') && <div className="wa-snow-edge" aria-hidden="true">{effect === 'snow' ? <svg viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 38 Q 150 10 300 30 T 600 28 T 900 34 T 1200 24 L1200 60 L0 60 Z" fill="currentColor" /></svg> : <svg viewBox="0 0 1440 48" preserveAspectRatio="none"><path d="M0 19Q180 1 360 23T720 20T1080 15T1440 21V48H0Z" fill="currentColor" opacity=".5" /><path d="M0 34Q200 16 400 32T800 31T1200 30L1440 18V48H0Z" fill="currentColor" /></svg>}</div>}
       </div>
-      <div className="wa-proof-strip"><span className="wa-proof-strip__label">БЭЛТГЭЛД ЧИНЬ ХЭРЭГТЭЙ БҮХЭН</span><div><span>Бодит шалгалтууд</span><span>Задгай + Тест</span><span>Бодолтын тайлбар</span><span>Сэдвийн ахиц</span></div></div>
-      {stats && <section className="wa-stats" aria-label="Хичээлийн сангийн мэдээлэл"><div><strong>{stats.courses}</strong><span>хичээл, хөтөлбөр</span></div><div><strong>{stats.universities}</strong><span>их сургууль</span></div><div><strong>2</strong><span>хариулах горим</span></div></section>}
+      <QuestionBank stats={stats} status={statsStatus} onRetry={() => setStatsRetry(value => value + 1)} />
       <section className="wa-section" id="how"><div className="wa-section__heading"><div><p className="wa-eyebrow">ЭНГИЙН ГУРВАН АЛХАМ</p><h2>Сонго. Бод. Давт.</h2></div><p>Зөвхөн оноогоо харах биш,<br />алдаагаа ойлгож дараагийн удаа зөв бод.</p></div><ol className="wa-steps">{steps.map((step) => <li key={step.number}><span className="wa-step-number">{step.number}</span><h3>{step.title}</h3><p>{step.text}</p></li>)}</ol></section>
       <section className="wa-section wa-features-section" id="features"><div className="wa-section__heading"><div><p className="wa-eyebrow">НЭГ ГАЗАР. НЭГ ЗОРИЛГО.</p><h2>Бэлтгэлээ илүү цэгцтэй.</h2></div><p>Ажилласан бодлого, авсан оноо,<br />давтах сэдвүүдээ нэг дор хадгал.</p></div><div className="wa-features">{features.map((feature) => <article className="wa-feature" key={feature.number}><div className="wa-feature__top"><span className="wa-feature__icon"><FeatureIcon name={feature.icon} /></span><span>{feature.number}</span></div><h3>{feature.title}</h3><p>{feature.text}</p></article>)}</div></section>
       <section className="wa-section wa-faq" id="faq"><div><p className="wa-eyebrow">АСУУЛТ, ХАРИУЛТ</p><h2>Эхлэхээс өмнө.</h2><p>Өөр асуух зүйл байвал<br /><a href="tel:+97666336691">+976 6633 6691</a></p></div><div>{questions.map((question) => <details key={question.title}><summary>{question.title}<span aria-hidden="true">+</span></summary><p>{question.text}</p></details>)}</div></section>

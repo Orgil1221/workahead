@@ -9,14 +9,14 @@ export default function MobileHeader({ hasUnreadNotifications, onBellClick }) {
         <ThemeToggle compact />
         <button
           className="bell-btn"
-          aria-label="Мэдэгдэл"
+          aria-label={hasUnreadNotifications ? 'Мэдэгдэл · Шинэ мэдэгдэл байна' : 'Мэдэгдэл'}
           onClick={onBellClick}
         >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d={ICONS.bell} />
           </svg>
-          {hasUnreadNotifications && <span className="dot-badge" />}
+          {hasUnreadNotifications && <span className="dot-badge" aria-hidden="true" />}
         </button>
       </div>
     </header>

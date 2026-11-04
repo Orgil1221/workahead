@@ -197,6 +197,7 @@ model User {
   bookmarks     Bookmark[]
   attempts      TestAttempt[]
   notifications Notification[]
+  notificationReads NotificationRead[]
   payments      PaymentTransaction[]
   sessions      UserSession[]
   adminChallenges AdminAuthChallenge[]
@@ -303,8 +304,21 @@ model Notification {
 
   program   Program? @relation(fields: [programId], references: [id], onDelete: Cascade)
   createdBy User     @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  reads     NotificationRead[]
 
   @@index([createdAt])
+}
+
+model NotificationRead {
+  userId         String
+  notificationId String
+  readAt         DateTime @default(now())
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@id([userId, notificationId])
+  @@index([notificationId])
 }
 
 model Plan {
