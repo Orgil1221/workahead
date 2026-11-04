@@ -7,6 +7,7 @@ import ChatMediaPicker from './ChatMediaPicker.jsx';
 import ChatAdminActions from './ChatAdminActions.jsx';
 import ChatHeartMessage from './ChatHeartMessage.jsx';
 import useChatTimeout from './useChatTimeout.js';
+import useChatReadReceipt from './useChatReadReceipt.js';
 import SavedQuestionPicker from './SavedQuestionPicker.jsx';
 import { MentionPicker, useChatMentions } from './ChatMentions.jsx';
 import { PinnedMessage, ReplyPreview, SharedContent } from './ChatMessageParts.jsx';
@@ -194,6 +195,7 @@ export default function Chat() {
       }
       if (event.type === 'typing' && event.roomId === roomId) setTyping((current) => ({ ...current, [event.userId]: { until: event.active ? Date.now() + 4500 : 0 } }));
       if (event.type === 'reaction' && event.roomId === roomId && loadedMessageIds.current.has(event.messageId)) refreshHeart(event.messageId).catch(() => {});
+      if (event.type === 'read') loadBootstrap().catch(() => {});
       if (event.type === 'connected' || event.type === 'refresh' || event.type === 'deleted') refresh();
     }, setConnection);
     const reconcile = setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, 20000);
@@ -248,10 +250,6 @@ export default function Chat() {
     setQuestionPicker(false);
     requestAnimationFrame(() => attachmentButtonRef.current?.focus());
   }
-
-  useEffect(() => {
-    if (roomId !== 'all' && section === 'messages' && !loading && document.visibilityState === 'visible') api(`/chat/rooms/${encodeURIComponent(roomId)}/read`, { method: 'POST' }).catch(() => {});
-  }, [roomId, section, loading, messages.at(-1)?.id]);
 
   async function act(operation, success, onFailure) {
     if (busy) return;
@@ -345,6 +343,7 @@ export default function Chat() {
   }
   const isTyping = Object.entries(typing).some(([userId, person]) => userId !== data?.me.id && !hiddenIds.includes(userId) && person.until > Date.now());
   const visibleMessages = messages.filter((message) => !hiddenIds.includes(message.author.id));
+  useChatReadReceipt({ roomId, message: visibleMessages.at(-1), enabled: section === 'messages' && !loading && Boolean(data?.me.id), scrollRef });
   const personInvite = selectedPerson && data?.invites.find((invite) => invite.peer.id === selectedPerson.id);
   const personRoom = selectedPerson && data?.rooms.find((room) => room.peer.id === selectedPerson.id);
   function personUpdated(person) {

@@ -51,8 +51,8 @@ This is a real API + PostgreSQL demo with isolated local sample users, not a pro
 From PowerShell:
 
 ```powershell
-npm install --prefix "$env:TEMP\workahead-chat-local" --no-save @electric-sql/pglite @electric-sql/pglite-socket playwright
 cd server
+npm ci
 npm run db:generate
 node scripts/chat-demo.mjs
 ```
@@ -70,6 +70,10 @@ Open `http://localhost:5174/preview/chat`. Choose Тэмүүлэн (paid, rank),
 The local PostgreSQL socket is 5444, API is 4001, Vite is 5174. Stop the demo with Ctrl+C. The launcher initializes a fresh local schema; when developing later schema changes, apply them only to this explicitly identified local DB or choose a new demo directory.
 
 ## Deployment and rollback
+
+The ALL CHAT badge counts unread incoming messages in GENERAL CHAT and accessible 1v1 rooms. Counts 1–99 are exact; 100+ displays `+99`. Own, deleted and bilaterally blocked messages are excluded. NEW remains a separate first-visit indicator. `GET /chat/unread` is authenticated and uncached; shared SSE hints plus visible-page polling refresh the badge. Read state is stored per user/room in `ChatMember.readAt` + nullable `readMessageId`, so refreshes and other sessions preserve it. A focused, visible message pane at the bottom submits the last rendered message ID; opening a background tab or reading older messages does not clear new arrivals. Opening GENERAL CHAT does not mark private rooms read. Public history after account creation counts until the first read receipt.
+
+For this feature, apply additive migration `20261028000000_chat_read_cursor` (or the existing Render schema push), regenerate Prisma and release the API before the frontend. Previous clients without a message cursor receive a successful no-op on `/read`. Keep the added nullable column on code rollback. Run `npm test` in `server` and `npm run build` in `client`; the isolated HTTP suite covers count exclusions, cross-room authorization, same-time and out-of-order receipts, count limits and user-scoped read events.
 
 Apply the additive Prisma migrations `20261017000000_add_chat`, `20261018000000_chat_discovery_pin`, `20261019000000_chat_replies_mentions`, `20261019010000_chat_moderation` and `20261019020000_chat_hearts` using the repository's existing DB deployment process, then generate Prisma Client and release the API/frontend. Existing Render startup uses `prisma db push`; `/chat/bootstrap` ensures the public room exists when no SQL migration runner is used. No chat migration removes or rewrites exam/payment data; confirmed gifts add ordinary GIFT payment records. Do not run local demo seeding against a remote database.
 

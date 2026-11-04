@@ -1,7 +1,6 @@
-﻿import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { api } from '../api/client.js';
+import useNotifications from '../notifications/useNotifications.js';
 import TabBar from './TabBar.jsx';
 import MobileHeader from './MobileHeader.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
@@ -16,32 +15,15 @@ const tabs = [
   { to: '/student/payment', label: 'Төлбөр', icon: 'card' },
 ];
 
-const SEEN_KEY = 'wa_notif_seen';
-
 export default function StudentLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const [unread, setUnread] = useState(0);
+  const notificationState = useNotifications(user?.id);
+  const unread = notificationState.unreadCount;
   useUsageTracking(user?.id, user?.role === 'STUDENT' && (pathname === '/student' || pathname.startsWith('/student/')));
 
-  useEffect(() => {
-    let alive = true;
-    const checkUnread = () => {
-      api('/notifications')
-        .then((d) => {
-          if (!alive) return;
-          const seen = Number(localStorage.getItem(SEEN_KEY) || 0);
-          setUnread(d.notifications.filter((n) => new Date(n.createdAt).getTime() > seen).length);
-        })
-        .catch(() => {});
-    };
-    checkUnread();
-    const t = setInterval(checkUnread, 30000);
-    return () => { alive = false; clearInterval(t); };
-  }, []);
-
-  if (pathname === '/student/chat') return <div className="student-chat-screen"><ChatInviteToast /><Outlet /></div>;
+  if (pathname === '/student/chat') return <div className="student-chat-screen"><ChatInviteToast /><Outlet context={{ notificationState }} /></div>;
 
   return (
     <div className="app-shell">
@@ -79,7 +61,7 @@ export default function StudentLayout() {
         />
         <main className={`content${pathname.startsWith('/student/dashboard') ? ' dashboard-content' : pathname === '/student/chat' ? ' chat-content' : pathname === '/student/profile' ? ' profile-content' : pathname === '/student/payment' ? ' payment-content' : /^\/student\/(?:(?:u|p|exam|attempt)\/|(?:review|history)$)/.test(pathname) ? ' study-content' : ''}`}>
           <div className="page-enter" key={location.pathname}>
-            <Outlet />
+            <Outlet context={{ notificationState }} />
           </div>
         </main>
       </div>
@@ -88,5 +70,3 @@ export default function StudentLayout() {
     </div>
   );
 }
-
-export { SEEN_KEY };

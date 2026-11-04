@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { api } from '../../api/client.js';
+import { useOutletContext } from 'react-router-dom';
 import Spinner from '../../components/Spinner.jsx';
-import { SEEN_KEY } from '../../components/StudentLayout.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { pushSupport, getSubscriptionState, enablePush, disablePush, sendTestPush } from '../../push.js';
 
@@ -85,18 +84,34 @@ function PushTestCard() {
 }
 
 export default function Notifications() {
-  const [notifications, setNotifications] = useState(null);
+  const { notificationState } = useOutletContext();
+  const { notifications, error, refresh, markRead } = notificationState;
   const [showSettings, setShowSettings] = useState(false);
+  const unreadIds = JSON.stringify((notifications || []).filter(item => !item.isRead).map(item => item.id));
 
+  useEffect(() => { refresh(); }, [refresh]);
   useEffect(() => {
-    api('/notifications')
-      .then((d) => {
-        setNotifications(d.notifications);
-        localStorage.setItem(SEEN_KEY, String(Date.now()));
-      })
-      .catch(() => {});
-  }, []);
+    const ids = JSON.parse(unreadIds);
+    if (!ids.length) return;
+    let active = true, pending = false, timer;
+    const acknowledge = async () => {
+      if (!active || pending || document.visibilityState !== 'visible' || !document.hasFocus()) return;
+      pending = true;
+      try { await markRead(ids); } catch {} finally { pending = false; }
+    };
+    const schedule = () => { clearTimeout(timer); timer = setTimeout(acknowledge, 300); };
+    schedule();
+    const retry = setInterval(acknowledge, 20000);
+    document.addEventListener('visibilitychange', schedule);
+    window.addEventListener('focus', schedule);
+    return () => {
+      active = false; clearTimeout(timer); clearInterval(retry);
+      document.removeEventListener('visibilitychange', schedule);
+      window.removeEventListener('focus', schedule);
+    };
+  }, [unreadIds, markRead]);
 
+  if (!notifications && error) return <div className="card" role="alert">{error}<button className="btn" onClick={refresh}>Дахин оролдох</button></div>;
   if (!notifications) return <Spinner />;
 
   return (
