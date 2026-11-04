@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import ThemeToggle from '../components/ThemeToggle.jsx';
 import MathText from '../components/MathText.jsx';
+import LandingMotion from '../components/LandingMotion.jsx';
 import { FestiveDecor, WeatherCanvas, WeatherIcon } from '../components/LandingAtmosphere.jsx';
 import './Landing.css';
 
@@ -86,6 +87,7 @@ function ExampleQuestion() {
 
 export default function Landing({ preview = false }) {
   const { user } = useAuth();
+  const rootRef = useRef(null);
   const [adminTheme, setAdminTheme] = useState('auto');
   const [stats, setStats] = useState(null);
   const [statsStatus, setStatsStatus] = useState('loading');
@@ -138,7 +140,8 @@ export default function Landing({ preview = false }) {
 
   if (user && !localPreview) return <Navigate to={user.role === 'ADMIN' ? '/admin' : '/student'} replace />;
 
-  return <div className="landing" data-wtheme={effect} data-motion={motionOff ? 'off' : 'on'}>
+  return <div ref={rootRef} className="landing" data-wtheme={effect} data-motion={motionOff ? 'off' : 'on'}>
+    <LandingMotion rootRef={rootRef} paused={motionOff} />
     <WeatherCanvas mode={effect} paused={motionOff} />
     <header className="wa-nav"><div className="wa-nav__inner"><Link to="/" className="wa-logo">Work<span>·</span>Ahead<span className="wa-logo__edition">СУРАЛЦАХ ОРОН ЗАЙ</span></Link><nav className="wa-nav__links" aria-label="Танилцуулга"><a href="#question-bank">Асуултын сан</a><a href="#how">Хэрхэн ажиллах вэ</a><a href="#faq">Асуулт, хариулт</a></nav><div className="wa-nav__actions"><ThemeToggle compact /><Link to="/login" className="wa-login">Нэвтрэх<ArrowIcon /></Link></div></div></header>
     <main className="wa-main">
@@ -158,7 +161,7 @@ export default function Landing({ preview = false }) {
             <div className="wa-hero__actions"><Link to="/register" className="wa-button wa-button--primary">Бэлтгэлээ эхлүүлэх<ArrowIcon /></Link><a href="#how" className="wa-button wa-button--text">Хэрхэн ажилладаг вэ<span aria-hidden="true">↙</span></a></div>
             <div className="wa-hero__trust"><span>✓ Үнэгүй шалгалтаар эхлэх</span><span>✓ Утаснаасаа ажиллах</span></div>
             <a href="#question-bank" className="wa-bank-peek"><span className="wa-bank-peek__icon"><FeatureIcon name="book" /></span><span>{stats ? <><strong>{countFormat.format(stats.questions)}</strong> асуулттай сан</> : <strong>Асуултын сантай танилцах</strong>}<small>Улирлын болон явцын шалгалтууд</small></span><ArrowIcon /></a>
-            <div className="wa-season-status">{effect !== 'clear' && <span className="wa-season-label"><WeatherIcon mode={effect} />{effect === 'newyear' ? 'Шинэ жилийн уур амьсгал' : effect === 'snow' ? 'Цастай өдрийн бэлтгэл' : 'Бороотой өдрийн бэлтгэл'}</span>}{adminTheme === 'auto' && weather && <span className="wa-weather-label">Улаанбаатар · {weather.temperature}°C</span>}{effect !== 'clear' && <button className="wa-motion-control" type="button" aria-pressed={motionOff} disabled={reducedMotion} onClick={() => setPaused((current) => !current)}>{reducedMotion ? 'Хөдөлгөөн багасгасан' : paused ? '▷ Эффект тоглуулах' : 'Ⅱ Эффект зогсоох'}</button>}</div>
+            <div className="wa-season-status">{effect !== 'clear' && <span className="wa-season-label"><WeatherIcon mode={effect} />{effect === 'newyear' ? 'Шинэ жилийн уур амьсгал' : effect === 'snow' ? 'Цастай өдрийн бэлтгэл' : 'Бороотой өдрийн бэлтгэл'}</span>}{adminTheme === 'auto' && weather && <span className="wa-weather-label">Улаанбаатар · {weather.temperature}°C</span>}<button className="wa-motion-control" type="button" aria-pressed={motionOff} disabled={reducedMotion} onClick={() => setPaused((current) => !current)}>{reducedMotion ? 'Хөдөлгөөн багасгасан' : paused ? '▷ Хөдөлгөөн асаах' : 'Ⅱ Хөдөлгөөн зогсоох'}</button></div>
           </div>
           <div className="wa-hero__visual"><div className="wa-visual-halo" aria-hidden="true" /><ExampleQuestion /></div>
         </section>
