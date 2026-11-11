@@ -22,13 +22,21 @@
   17% { opacity: .38; transform: translate3d(var(--paper-drift), -28px, 0) rotate(calc(var(--paper-tilt) * -.5)) scale(1.03); }
   24% { opacity: 0; transform: translate3d(var(--paper-drift), -100px, 0) rotate(calc(var(--paper-tilt) * -1)) scale(.86); }
 }
-.wa-cursor { display: none; position: fixed; top: 0; left: 0; z-index: 100; width: 12px; height: 12px; border-radius: 50%; background: #fff; mix-blend-mode: difference; pointer-events: none; opacity: 0; transition: opacity .15s; will-change: transform; }
-.wa-cursor[data-pressed="true"] { background: #c8c8c8; }
+.wa-cursor, .wa-cursor-dot { display: none; position: fixed; top: 0; left: 0; z-index: 100; border-radius: 50%; pointer-events: none; opacity: 0; will-change: transform; }
+.wa-cursor { box-sizing: border-box; width: 18px; height: 18px; border: 1px solid color-mix(in srgb, var(--wa-accent) 58%, transparent); background: color-mix(in srgb, var(--wa-accent) 5%, transparent); transition: opacity .15s, background .2s, border-color .2s, box-shadow .2s; }
+.wa-cursor[data-hover="true"] { border-color: color-mix(in srgb, var(--wa-accent) 72%, transparent); background: transparent; box-shadow: 0 0 16px color-mix(in srgb, var(--wa-accent) 9%, transparent); }
+.wa-cursor[data-pressed="true"] { background: color-mix(in srgb, var(--wa-accent) 8%, transparent); border-color: var(--wa-accent); }
+.wa-cursor-dot { width: 5px; height: 5px; background: var(--wa-accent); box-shadow: 0 0 0 1.5px var(--paper-raised); transition: opacity .15s; }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .wa-cursor { display: block; }
+  .wa-cursor, .wa-cursor-dot { display: block; }
   .landing[data-cursor="active"], .landing[data-cursor="active"] * { cursor: none !important; }
   .wa-feature { transition: transform .25s, box-shadow .25s, border-color .25s; }
   .wa-feature:hover { transform: translateY(-5px); border-color: color-mix(in srgb, var(--wa-accent) 38%, var(--rule)); box-shadow: 0 15px 30px -20px color-mix(in srgb, var(--wa-accent) 30%, transparent); }
+  .wa-hero__visual[data-tilt-ready="true"] .wa-example__card { transform: perspective(1000px) rotateX(var(--wa-tilt-x, 0deg)) rotateY(var(--wa-tilt-y, 0deg)) rotateZ(1.5deg); transition: transform .35s cubic-bezier(.2,.7,.3,1); }
+  .wa-hero__visual[data-tilt-ready="true"] .wa-example__card::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(125deg, #fff0 25%, #ffffff12 45%, #fff0 65%); opacity: 0; transition: opacity .35s; }
+  .wa-hero__visual[data-tilt-active="true"] .wa-example__card::after { opacity: 1; }
+  .wa-button svg { transition: translate .25s cubic-bezier(.2,.7,.3,1); }
+  .landing[data-motion="on"] .wa-button:hover svg { translate: 3px 0; }
 }
 [data-wa-reveal] { transition: opacity .65s var(--wa-reveal-delay, 0ms), translate .65s cubic-bezier(.2,.7,.3,1) var(--wa-reveal-delay, 0ms), transform .25s, box-shadow .25s, border-color .25s; }
 [data-wa-reveal="pending"] { opacity: 0; translate: 0 22px; }
@@ -36,7 +44,7 @@
 [data-wa-reveal]:focus-within { opacity: 1; translate: none; transition: none; }
 .landing[data-page-hidden="true"] .wa-aurora, .landing[data-page-hidden="true"] .wa-notebook-sheet { animation-play-state: paused; }
 .wa-motion-control:first-child { border-left: 0; padding-left: 0; }
-.landing[data-motion="off"] .wa-cursor, .landing[data-motion="off"] .wa-notebook-sheet { display: none; }
+.landing[data-motion="off"] .wa-cursor, .landing[data-motion="off"] .wa-cursor-dot, .landing[data-motion="off"] .wa-notebook-sheet { display: none; }
 .landing[data-motion="off"] [data-wa-reveal] { opacity: 1; translate: none; }
 @media (max-width: 600px) {
   .wa-aurora { filter: blur(40px); width: 100vw; height: 50vh; opacity: .55; }
@@ -48,6 +56,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .wa-aurora { animation: none; will-change: auto; }
-  .wa-notebook-sheet, .wa-cursor { display: none; }
+  .wa-notebook-sheet, .wa-cursor, .wa-cursor-dot { display: none; }
   [data-wa-reveal] { opacity: 1; translate: none; transition: none; }
 }
