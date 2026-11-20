@@ -35,7 +35,7 @@ export default function ExamDetail() {
         <h2>Хэрхэн ажиллах вэ?</h2><p className="sl-note">Өөрт тохирох горимоо сонгоод эхлүүлээрэй.</p>
         <div className="sl-stats"><div className="sl-stat"><strong>{questions.length}</strong><span>Бодлого</span></div><div className="sl-stat"><strong>{questions.reduce((total, question) => total + question.points, 0)}</strong><span>Нийт оноо</span></div><div className="sl-stat"><strong>{mode === 'TEST' ? '∞' : exam.durationMin ?? 90}</strong><span>{mode === 'TEST' ? 'Хугацаагүй' : 'Минут'}</span></div></div>
         <fieldset className="sl-modes" disabled={busy}><legend>Шалгалтын горим</legend>
-          <label className="sl-mode"><input type="radio" name="exam-mode" value="TIMED" checked={mode === 'TIMED'} onChange={() => setMode('TIMED')} /><span><strong>Хугацаатай · Задгай хариулт</strong><small>Бодолтын хариугаа томьёогоор оруулна. Тест төрлийн бодлогод сонголтоор хариулна.</small></span></label>
+          <label className="sl-mode"><input type="radio" name="exam-mode" value="TIMED" checked={mode === 'TIMED'} onChange={() => setMode('TIMED')} /><span><strong>Хугацаатай · Задгай хариулт</strong><small>Хариугаа өөрийн үгээр / томьёогоор оруулна. AI үнэлгээ, дэлгэрэнгүй бодолт харуулна.</small></span></label>
           {hasTest && <label className="sl-mode"><input type="radio" name="exam-mode" value="TEST" checked={mode === 'TEST'} onChange={() => setMode('TEST')} /><span><strong>Хугацаагүй · Тест</strong><small>Сонголттой бодлогод A–D хариултаас сонгоно. Сонголтгүй бодлогод хариугаа бичнэ.</small></span></label>}
         </fieldset>
         {startError && <p className="sl-error" role="alert">{startError}</p>}

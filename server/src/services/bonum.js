@@ -54,8 +54,26 @@ function store(d) {
   return d.accessToken;
 }
 
-export async function createInvoice({ amount, transactionId, callbackUrl, expiresIn }) {
+export async function createInvoice({ amount, transactionId, callbackUrl, expiresIn, items, title, remark }) {
   const token = await getToken();
+  // Merchant logo: Bonum checkout header + QPay item list shows `items[].image`.
+  // Must be absolute public HTTPS (e.g. https://workahead.me/icon-192.png) —
+  // bank apps load it from the user's phone, localhost URLs never render.
+  const base = (process.env.PUBLIC_BASE_URL || '').trim().replace(/\/$/, '');
+  const configuredImage = (process.env.BONUM_INVOICE_IMAGE_URL || '').trim();
+  const fallbackImage = /^https:\/\//.test(base) ? `${base}/icon-192.png` : null;
+  const image = configuredImage || fallbackImage || null;
+  const lineItems = Array.isArray(items) && items.length > 0
+    ? items
+    : image
+      ? [{
+        image,
+        title: title || 'Work Ahead — сургалтын эрх',
+        remark: remark || 'Work Ahead шалгалтын бэлтгэл платформ',
+        amount,
+        count: 1,
+      }]
+      : undefined;
   const r = await request('/bonum-gateway/ecommerce/invoices', {
     method: 'POST',
     headers: {
@@ -69,6 +87,7 @@ export async function createInvoice({ amount, transactionId, callbackUrl, expire
       transactionId,
       expiresIn: expiresIn ?? 3600,
       providers: ['QPAY', 'E_COMMERCE'],
+      ...(lineItems ? { items: lineItems } : {}),
     },
   });
   if (!r.ok || !r.data.followUpLink)

@@ -6,27 +6,37 @@ export function aiConfigured() {
   return Boolean(KEY);
 }
 
-// Grade one open-ended math answer against the model solution via Gemini.
+// Grade one open-ended answer against the model solution via Gemini.
 // Returns { pointsEarned, isCorrect, feedback } or null if not configured / failed.
-export async function gradeAnswer({ prompt, modelSolution, answer, points, givenAnswer }) {
+// subjectContext: хичээлийн тодорхойлолт (сэдэв, салбар, үнэлгээний rubric).
+// choices/correctChoice/explanation: тест горимд хэрэглэгчийн сонголтыг тайлбарлах.
+export async function gradeAnswer({ prompt, modelSolution, answer, points, givenAnswer, subjectContext, choices, correctChoice, explanation }) {
   if (!KEY || !givenAnswer?.trim()) return null;
 
+  const isTestMode = Array.isArray(choices) && choices.length >= 2 && correctChoice;
   const system = [
-    'Чи бол Монголын их сургуулийн математик шалгалтыг үнэлэгч професcор.',
+    'Чи бол Монголын их сургуулийн шалгалтыг үнэлэгч профессор.',
+    subjectContext ? `Хичээлийн тодорхойлолт: ${subjectContext}` : '',
     'Оюутны бичсэн бодолт болон иж бүрэн шийдэл, зөв хариултыг харьцуулан дүн өг.',
     'Дүнг оюутны ахисан алхмуудыг нь харгалзан шүү — зөвхөн эцсийн хариулт биш.',
     'Арга зүй зөв, зөвхөн тооцооллын жижиг алдаатай бол хагас оноо өгч болно.',
-    'Томьёо, математик илэрхийллээ ЗААВАЛ KaTeX синтаксээр бич: inline бол $...$ хооронд.',
+    isTestMode
+      ? 'Энэ бол тест (сонголттой) асуулт. Хэрэглэгчийн сонгосон сонголт зөв эсэхийг шалгаад, буруу бол яагаад зөв сонголт зөв болохыг, буруу сонголт яагаад буруу болохыг тайлбарла.'
+      : 'Томьёо, математик илэрхийллээ ЗААВАЛ KaTeX синтаксээр бич: inline бол $...$ хооронд.',
     'Emoji, смайлик хориглосон — цэвэр, албан ёсны академик хэлээр бич.',
-    'Хариултаа ЗӨВХӨӨ JSON хэлбэрээр буцаа: {"pointsEarned": <number>, "isCorrect": <boolean>, "feedback": "<2-3 өгүүмж монгол хэлээр: юу зөв байсан, юу буруу, ямар томьёо/арга ашиглах ёстой байсан тухай>"}',
-  ].join('\n');
+    'Хариултаа ЗӨВХӨН JSON хэлбэрээр буцаа: {"pointsEarned": <number>, "isCorrect": <boolean>, "feedback": "<2-4 өгүүмж монгол хэлээр: юу зөв байсан, юу буруу, ямар томьёо/арга/ойлголт ашиглах ёстой байсан тухай>"}',
+  ].filter(Boolean).join('\n');
 
   const user = [
     `Асуулт (${points} оноо):\n${prompt}`,
+    subjectContext ? `\nХичээлийн тодорхойлолт:\n${subjectContext}` : '',
     modelSolution ? `\nИж бүрэн шийдэл:\n${modelSolution}` : '',
     answer ? `\nЗөв хариулт:\n${answer}` : '',
-    `\n\nОюутны бодолт:\n${givenAnswer}`,
-  ].join('\n');
+    isTestMode && choices ? `\nСонголтууд:\n${choices.map((c) => `${c.key}. ${c.text}`).join('\n')}` : '',
+    isTestMode && correctChoice ? `\nЗөв сонголт: ${correctChoice}` : '',
+    explanation ? `\nТайлбар: ${explanation}` : '',
+    `\n\nОюутны хариулт:\n${givenAnswer}`,
+  ].filter(Boolean).join('\n');
 
   try {
     const res = await fetch(`${URL}?key=${KEY}`, {

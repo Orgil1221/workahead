@@ -81,6 +81,10 @@ model Exam {
   durationMin Int?
   order     Int      @default(0)
   isFree    Boolean  @default(false)
+  // Хичээлийн тодорхойлолт — AI үнэлгээнд ашиглана (сэдэв, салбар, үнэлгээний rubric)
+  aiContext String?
+  // Хичээлийн ангилал — "math" эсвэл "other" (UI label: бодлого vs асуулт)
+  subject   String?
   createdAt DateTime @default(now())
 
   program  Program       @relation(fields: [programId], references: [id], onDelete: Cascade)

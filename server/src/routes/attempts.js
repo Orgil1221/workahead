@@ -68,7 +68,7 @@ router.post('/:id/answers', async (req, res, next) => {
     let feedback = null;
     let gradedBy = null;
 
-    const isTestQuestion = question.type === 'test' || (attempt.mode === 'TEST' && hasChoiceSet(question.choices));
+    const isTestQuestion = attempt.mode === 'TEST' && (question.type === 'test' || hasChoiceSet(question.choices));
     if (isTestQuestion) {
       // TEST: A/B/C/D — шууд шалгана, AI оролцохгүй; per-attempt random shuffle тул attemptId-ээр хольсон correctChoice-тай харьцуулна
       const given = String(givenAnswer || '').trim().toUpperCase();
@@ -87,8 +87,12 @@ router.post('/:id/answers', async (req, res, next) => {
       gradedBy = 'AUTO';
     } else {
       // Задгай (TIMED): зөв хариулттай яг таарвал автоматаар бүтэн оноо
+      // тест горимоос оруулсан асуулт бол correctChoice-оос answer уламжилна
+      const effectiveAnswer = question.answer || (hasChoiceSet(question.choices) && question.correctChoice
+        ? (question.choices.find((c) => String(c.key).toUpperCase() === String(question.correctChoice).toUpperCase())?.text ?? null)
+        : null);
       const normGiven = normalizeAnswer(givenAnswer);
-      const normAnswer = normalizeAnswer(question.answer);
+      const normAnswer = normalizeAnswer(effectiveAnswer);
       if (normGiven && normAnswer && normGiven === normAnswer) {
         pointsEarned = question.points;
         isCorrect = true;
@@ -156,14 +160,17 @@ router.post('/:id/ai-grade', async (req, res, next) => {
     });
     if (!attempt) return res.status(404).json({ error: 'Тест олдсонгүй' });
     if (attempt.finishedAt) return res.status(400).json({ error: 'Тест аль хэдийн дууссан' });
-    if (attempt.mode === 'TEST') return res.json({ graded: 0, enabled: false, reason: 'TEST mode auto-graded' });
     if (!aiConfigured()) return res.json({ graded: 0, enabled: false });
+
+    const exam = await prisma.exam.findUnique({ where: { id: attempt.examId }, select: { aiContext: true } });
+    const subjectContext = exam?.aiContext || null;
 
     const questions = await prisma.question.findMany({
       where: { examId: attempt.examId },
       select: {
         id: true, prompt: true, modelSolution: true,
         answer: true, points: true, type: true,
+        choices: true, correctChoice: true,
       },
     });
     const qMap = new Map(questions.map((q) => [q.id, q]));
@@ -173,17 +180,29 @@ router.post('/:id/ai-grade', async (req, res, next) => {
       if (!a.givenAnswer?.trim()) continue;
       const q = qMap.get(a.questionId);
       if (!q) continue;
-      if (q.type === 'test') continue; // test auto-graded
       // аль хэдийн AUTO зөв болсон бол AI дахин шалгахгүй
       if (a.gradedBy === 'AUTO' && a.isCorrect) continue;
-      // normalize таарсан бол AI шаардлагагүй (answers route-д аль хэдийн бүтэн оноо өгсөн)
-      if (normalizeAnswer(a.givenAnswer) === normalizeAnswer(q.answer) && q.answer) continue;
+      // normalize таарсан бол AI шаардлагагүй
+      const effectiveAnswer = q.answer || (hasChoiceSet(q.choices) && q.correctChoice
+        ? (q.choices.find((c) => String(c.key).toUpperCase() === String(q.correctChoice).toUpperCase())?.text ?? null)
+        : null);
+      if (normalizeAnswer(a.givenAnswer) === normalizeAnswer(effectiveAnswer) && effectiveAnswer) continue;
+      // тест горимд: хэрэглэгчийн сонголтыг A/B/C/D → tekst болгон хувиргана
+      let givenForAI = a.givenAnswer;
+      if (hasChoiceSet(q.choices)) {
+        const chosen = q.choices.find((c) => String(c.key).toUpperCase() === String(a.givenAnswer).trim().toUpperCase());
+        if (chosen) givenForAI = `${a.givenAnswer}. ${chosen.text}`;
+      }
       const result = await gradeAnswer({
         prompt: q.prompt,
-        modelSolution: q.modelSolution,
-        answer: q.answer,
+        modelSolution: q.modelSolution || q.explanation || null,
+        answer: effectiveAnswer,
         points: q.points,
-        givenAnswer: a.givenAnswer,
+        givenAnswer: givenForAI,
+        subjectContext,
+        choices: q.choices,
+        correctChoice: q.correctChoice,
+        explanation: q.modelSolution || null,
       });
       if (!result) continue;
       await prisma.attemptAnswer.update({

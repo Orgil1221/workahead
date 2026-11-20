@@ -61,7 +61,7 @@ export async function importExamJson(data, programId) {
       source: q.source ?? data.source ?? null,
       prompt: q.prompt,
       modelSolution: q.model_solution ?? q.explanation ?? null,
-      answer: q.answer ?? null,
+      answer: q.answer ?? (choices && correctChoice ? (choices.find((c) => c.key === correctChoice)?.text ?? null) : null),
       choices,
       correctChoice,
       points: Number(q.points ?? 1),
@@ -82,6 +82,8 @@ export async function importExamJson(data, programId) {
         year: Number(data.year),
         variant: data.variant ?? null,
         programId,
+        aiContext: data.ai_grading_context ?? data.subject_definition ?? data.aiContext ?? null,
+        subject: data.subject ?? null,
       },
       create: {
         code: data.exam_id,
@@ -90,6 +92,8 @@ export async function importExamJson(data, programId) {
         year: Number(data.year),
         variant: data.variant ?? null,
         programId,
+        aiContext: data.ai_grading_context ?? data.subject_definition ?? data.aiContext ?? null,
+        subject: data.subject ?? null,
       },
     });
 

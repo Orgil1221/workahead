@@ -10,90 +10,318 @@
       "prompt": "$(\\cos 20^\\circ + i\\sin 20^\\circ)^{9}$ тооны алгебр хэлбэрийг бич.",
       "model_solution": "Муаврын томъёогоор: (cos20°+isin20°)^9 = cos180° + i·sin180° = -1 + 0i.",
       "answer": "-1",
+      "choices": [
+        {
+          "key": "A",
+          "text": "$1$"
+        },
+        {
+          "key": "B",
+          "text": "$i$"
+        },
+        {
+          "key": "C",
+          "text": "$-1$"
+        },
+        {
+          "key": "D",
+          "text": "$-i$"
+        }
+      ],
+      "correct_choice": "C",
+      "explanation": "$9 \\cdot 20^\\circ = 180^\\circ$; $\\cos 180^\\circ = -1$, $\\sin 180^\\circ = 0$.",
       "points": 2,
       "needs_review": true,
-      "tags": ["комплекс тоо", "Муаврын томъёо"]
+      "tags": [
+        "комплекс тоо",
+        "Муаврын томъёо"
+      ]
     },
     {
       "type": "open",
       "prompt": "$\\lim_{n\\to\\infty}\\dfrac{n^2+3n}{2n^2-1}$ хязгаарыг бод.",
       "model_solution": "Тоологч, хуваагчийг n²-т хуваана: (1+3/n)/(2-1/n²) → 1/2.",
       "answer": "1/2",
+      "choices": [
+        {
+          "key": "A",
+          "text": "$1$"
+        },
+        {
+          "key": "B",
+          "text": "$\\dfrac{3}{2}$"
+        },
+        {
+          "key": "C",
+          "text": "$\\infty$"
+        },
+        {
+          "key": "D",
+          "text": "$\\dfrac{1}{2}$"
+        }
+      ],
+      "correct_choice": "D",
+      "explanation": "Тоологч, хуваагчийг $n^2$-т хуваавал $(1 + 3/n)/(2 - 1/n^2) \\to 1/2$.",
       "points": 1,
       "needs_review": true,
-      "tags": ["хязгаар", "дараалал"]
+      "tags": [
+        "хязгаар",
+        "дараалал"
+      ]
     },
     {
       "type": "open",
       "prompt": "$\\lim_{x\\to 0}\\dfrac{\\tan 5x - \\sin 3x}{x}$ хязгаарыг бод.",
       "model_solution": "tan5x ≈ 5x, sin3x ≈ 3x бага x-д. Хязгаар = (5x-3x)/x = 2.",
       "answer": "2",
+      "choices": [
+        {
+          "key": "A",
+          "text": "$2$"
+        },
+        {
+          "key": "B",
+          "text": "$8$"
+        },
+        {
+          "key": "C",
+          "text": "$5$"
+        },
+        {
+          "key": "D",
+          "text": "$0$"
+        }
+      ],
+      "correct_choice": "A",
+      "explanation": "$\\tan 5x \\approx 5x$, $\\sin 3x \\approx 3x$; $(5x - 3x)/x = 2$.",
       "points": 2,
       "needs_review": true,
-      "tags": ["хязгаар", "тригонометр"]
+      "tags": [
+        "хязгаар",
+        "тригонометр"
+      ]
     },
     {
       "type": "open",
       "prompt": "$f(x)=\\sqrt[3]{x}$ функцийн $x=8$ цэг дэх уламжлалыг тодорхойлолтоор ол.",
       "model_solution": "f'(x) = lim_{h→0}[(x+h)^{1/3}-x^{1/3}]/h = (1/3)x^{-2/3}. x=8 дээр: (1/3)·8^{-2/3} = (1/3)(1/4) = 1/12.",
       "answer": "f'(8) = 1/12",
+      "choices": [
+        {
+          "key": "A",
+          "text": "$\\dfrac{1}{4}$"
+        },
+        {
+          "key": "B",
+          "text": "$\\dfrac{1}{12}$"
+        },
+        {
+          "key": "C",
+          "text": "$\\dfrac{1}{3}$"
+        },
+        {
+          "key": "D",
+          "text": "$\\dfrac{4}{3}$"
+        }
+      ],
+      "correct_choice": "B",
+      "explanation": "$f\\prime(x) = (1/3)x^{-2/3}$; $8^{-2/3} = 1/4$.",
       "points": 3,
       "needs_review": true,
-      "tags": ["уламжлалын тодорхойлолт"]
+      "tags": [
+        "уламжлалын тодорхойлолт"
+      ]
     },
     {
       "type": "open",
       "prompt": "$y=x^{\\sin x}$ ($x>0$) функцийн уламжлалыг ол.",
       "model_solution": "Логарифм уламжлал: ln y = sin x · ln x. y'/y = cos x·ln x + sin x/x. Тэгэхээр y' = x^{sin x}(cos x·ln x + sin x/x).",
       "answer": "y' = x^{\\sin x}\\left(\\cos x \\ln x + \\dfrac{\\sin x}{x}\\right)",
+      "choices": [
+        {
+          "key": "A",
+          "text": "$y\\prime = x^{\\sin x}\\cos x\\ln x$"
+        },
+        {
+          "key": "B",
+          "text": "$y\\prime = \\sin x \\cdot x^{\\sin x - 1}$"
+        },
+        {
+          "key": "C",
+          "text": "$y\\prime = x^{\\sin x}\\left(\\cos x\\ln x + \\dfrac{\\sin x}{x}\\right)$"
+        },
+        {
+          "key": "D",
+          "text": "$y\\prime = x^{\\sin x}(\\cos x\\ln x + \\sin x)$"
+        }
+      ],
+      "correct_choice": "C",
+      "explanation": "$\\ln y = \\sin x \\cdot \\ln x$-ийг дифференциаллна.",
       "points": 3,
       "needs_review": true,
-      "tags": ["логарифм уламжлал"]
+      "tags": [
+        "логарифм уламжлал"
+      ]
     },
     {
       "type": "open",
       "prompt": "$x^3+y^3-3xy=0$ далд функцийн графикийн гарал цэг дэх шүргэгчийн налууг ол.",
       "model_solution": "3x²+3y²y'-3y-3xy'=0 ⟹ y'(y²-x)=y-x². (0,0) дээр хоёр тал 0 болохоор L'Hôpital-аар эсвэл y=tx солилтоор: y~x²/(1-t³)... Гол утга: налуу x=0 цэгт 0.",
       "answer": "Налуу = 0",
+      "choices": [
+        {
+          "key": "A",
+          "text": "$1$"
+        },
+        {
+          "key": "B",
+          "text": "$-1$"
+        },
+        {
+          "key": "C",
+          "text": "Тодорхойлогдохгүй (босоо шүргэгч)"
+        },
+        {
+          "key": "D",
+          "text": "$0$"
+        }
+      ],
+      "correct_choice": "D",
+      "explanation": "$y = tx$ орлуулгаар гарал цэгт $x$-тэнхлэгийн чиглэлийн шүргэгч гарна.",
       "points": 3,
       "needs_review": true,
-      "tags": ["далд функц", "шүргэгч"]
+      "tags": [
+        "далд функц",
+        "шүргэгч"
+      ]
     },
     {
       "type": "open",
       "prompt": "$f(x)=x e^{-x}$ функцийн локал экстремумуудыг ол.",
       "model_solution": "f'(x)=e^{-x}(1-x). f'=0 ⟹ x=1. x<1 үед f'>0, x>1 үед f'<0 тул x=1 дээр локал максимум. f(1)=e^{-1}.",
       "answer": "Локал максимум f(1) = 1/e; минимум байхгүй",
+      "choices": [
+        {
+          "key": "A",
+          "text": "Локал максимум $f(1) = \\dfrac{1}{e}$; минимум байхгүй"
+        },
+        {
+          "key": "B",
+          "text": "Локал минимум $f(1) = \\dfrac{1}{e}$; максимум байхгүй"
+        },
+        {
+          "key": "C",
+          "text": "Локал максимум $f(1) = 1$; минимум байхгүй"
+        },
+        {
+          "key": "D",
+          "text": "Локал минимум $f(-1) = -e$; максимум байхгүй"
+        }
+      ],
+      "correct_choice": "A",
+      "explanation": "$f\\prime(x) = e^{-x}(1-x)$; $x < 1$ үед $f\\prime > 0$, $x > 1$ үед $f\\prime < 0$.",
       "points": 2,
       "needs_review": true,
-      "tags": ["экстремум"]
+      "tags": [
+        "экстремум"
+      ]
     },
     {
       "type": "open",
       "prompt": "$y=\\dfrac{x}{x^2-4}$ муруйн бүх асимптотыг ол.",
       "model_solution": "Босоо: x²-4=0 ⟹ x=±2. Налуу: x→∞ үед y ~ x/x² = 1/x → 0 тул y=0 хэвтээ асимптот.",
       "answer": "Босоо: x=2, x=-2; Хэвтээ: y=0",
+      "choices": [
+        {
+          "key": "A",
+          "text": "Босоо $x = 2, x = -2$; хэвтээ $y = 4$"
+        },
+        {
+          "key": "B",
+          "text": "Босоо $x = 2, x = -2$; хэвтээ $y = 0$"
+        },
+        {
+          "key": "C",
+          "text": "Босоо $x = 2$; хэвтээ $y = 0$"
+        },
+        {
+          "key": "D",
+          "text": "Налуу $y = x$"
+        }
+      ],
+      "correct_choice": "B",
+      "explanation": "Хуваагч тэг болох $x = \\pm 2$; $x \\to \\pm\\infty$ үед $y \\sim 1/x \\to 0$.",
       "points": 3,
       "needs_review": true,
-      "tags": ["асимптот"]
+      "tags": [
+        "асимптот"
+      ]
     },
     {
       "type": "open",
       "prompt": "$y=(1+x^2)^{x}$ функцийн $x=1$ дэх дифференциалыг ол.",
       "model_solution": "ln y = x ln(1+x²), y'/y = ln(1+x²) + 2x²/(1+x²). x=1 дээр y=2, y'/y = ln2 + 1. dy = 2(ln2+1)dx.",
       "answer": "dy = 2(1+\\ln 2)\\,dx (x=1 дээр)",
+      "choices": [
+        {
+          "key": "A",
+          "text": "$dy = (1+\\ln 2)\\,dx$"
+        },
+        {
+          "key": "B",
+          "text": "$dy = 2\\ln 2\\,dx$"
+        },
+        {
+          "key": "C",
+          "text": "$dy = 2(1+\\ln 2)\\,dx$"
+        },
+        {
+          "key": "D",
+          "text": "$dy = 2(1+2\\ln 2)\\,dx$"
+        }
+      ],
+      "correct_choice": "C",
+      "explanation": "$y(1) = 2$, $y\\prime/y = \\ln 2 + 1$; $dy = y\\prime dx$.",
       "points": 3,
       "needs_review": true,
-      "tags": ["дифференциал", "логарифм уламжлал"]
+      "tags": [
+        "дифференциал",
+        "логарифм уламжлал"
+      ]
     },
     {
       "type": "open",
       "prompt": "$[0,1]$ завсарт $f(x)=x^3-x$ функцийн хувьд Роллын теоремыг хангах $c$-г ол.",
       "model_solution": "f(0)=f(1)=0 тул теорем хангагдана. f'(x)=3x²-1=0 ⟹ c=±1/√3. [0,1] дотор c=1/√3.",
       "answer": "c = 1/√3 ≈ 0.577",
+      "choices": [
+        {
+          "key": "A",
+          "text": "$c = \\dfrac{1}{\\sqrt{3}} \\approx 0.577$"
+        },
+        {
+          "key": "B",
+          "text": "$c = -\\dfrac{1}{\\sqrt{3}}$"
+        },
+        {
+          "key": "C",
+          "text": "$c = \\pm\\dfrac{1}{\\sqrt{3}}$"
+        },
+        {
+          "key": "D",
+          "text": "$c = \\dfrac{1}{3}$"
+        }
+      ],
+      "correct_choice": "A",
+      "explanation": "$f(0) = f(1) = 0$; $f\\prime = 0 \\Rightarrow c = \\pm 1/\\sqrt{3}$, завсарт $+$.",
       "points": 2,
       "needs_review": true,
-      "tags": ["Роллын теорем", "дундаж утгын теорем"]
+      "tags": [
+        "Роллын теорем",
+        "дундаж утгын теорем"
+      ]
     }
-  ]
+  ],
+  "subject": "math",
+  "ai_grading_context": "Хичээлийн тодорхойлолт: Нэг хувьсагчийн функцийн онол 1Б (MUIS). Сэдвүүд: комплекс тоо, хязгаар, уламжлалын тодорхойлолт, логарифм уламжлал, далд функц, экстремум, асимптот, дифференциал, Роллын теорем. Үнэлгээний rubric: алхам зөв, тооцооллын жижиг алдаатай бол хагас оноо; эцсийн хариулт биш арга зүйг үнэлнэ."
 }

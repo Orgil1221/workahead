@@ -25,24 +25,28 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
     year: q.year ?? Number(data.year),
     source: q.source ?? data.source ?? null,
     prompt: q.prompt,
-    modelSolution: q.model_solution ?? null,
-    answer: q.answer ?? null,
+    modelSolution: q.model_solution ?? q.explanation ?? null,
+    answer: q.answer ?? (Array.isArray(q.choices) && q.correct_choice ? (q.choices.find((c) => String(c.key).toUpperCase() === String(q.correct_choice).toUpperCase())?.text ?? null) : null),
     points: Number(q.points ?? 1),
     needsReview: Boolean(q.needs_review ?? false),
     tags: Array.isArray(q.tags) ? q.tags : [],
   }));
   const exam = await prisma.$transaction(async (tx) => {
-    const savedExam = await tx.exam.upsert({
+   const savedExam = await tx.exam.upsert({
     where: { code: data.exam_id },
     update: {
       title: data.title, source: data.source ?? null, year: Number(data.year),
       variant: data.variant ?? null, programId,
+      aiContext: data.ai_grading_context ?? data.subject_definition ?? data.aiContext ?? null,
+      subject: data.subject ?? null,
     },
     create: {
       code: data.exam_id, title: data.title, source: data.source ?? null,
       year: Number(data.year), variant: data.variant ?? null, programId,
+      aiContext: data.ai_grading_context ?? data.subject_definition ?? data.aiContext ?? null,
+      subject: data.subject ?? null,
     },
-    });
+  });
     await tx.question.deleteMany({ where: { examId: savedExam.id } });
     await tx.question.createMany({ data: questionRows.map((question) => ({ ...question, examId: savedExam.id })) });
     return savedExam;

@@ -33,7 +33,7 @@ export default function AttemptRunner() {
   }, [request, attemptId]);
   if (loading || error) return <div className="sl-page"><StudyState loading={loading} error={error} retry={retry} /></div>;
   if (data.attempt.finishedAt) return <StudyResult attemptId={attemptId} initialAttempt={data.attempt} />;
-  if (!data.questions.length) return <div className="sl-page"><StudyState title="Шалгалтын бодлого олдсонгүй" /></div>;
+  if (!data.questions.length) return <div className="sl-page"><StudyState title="Шалгалтын асуулт олдсонгүй" /></div>;
   return <ActiveAttempt key={attemptId} attempt={data.attempt} questions={data.questions} />;
 }
 
@@ -67,7 +67,7 @@ function ActiveAttempt({ attempt, questions }) {
   const question = questions[index];
   const isTest = attempt.mode === 'TEST' || attempt.format === 'TEST';
   const hasChoiceSet = Array.isArray(question.choices) && question.choices.length >= 2 && question.choices.length <= 4;
-  const hasChoices = question.type === 'test' || (isTest && hasChoiceSet);
+  const hasChoices = isTest && hasChoiceSet;
   const answeredCount = questions.filter((item) => answers[item.id]?.trim()).length;
   const expired = secondsLeft === 0;
   const locked = finishing || expired;
@@ -151,13 +151,11 @@ function ActiveAttempt({ attempt, questions }) {
       const saves = Object.entries(answersRef.current).map(([questionId, value]) => queueSave(questionId, value));
       const results = await Promise.allSettled(saves);
       if (results.some((result) => result.status === 'rejected')) throw new Error('SAVE_FAILED');
-      if (!isTest) {
-        setStage('Бодолтын үнэлгээг хүлээж байна…');
-        try {
-          const grading = await request('/attempts/' + attempt.id + '/ai-grade', { method: 'POST' });
-          if (!grading.enabled) setGradingNotice('AI үнэлгээ боломжгүй байсан тул одоогийн автомат үнэлгээг харуулж байна.');
-        } catch { setGradingNotice('AI үнэлгээ авахад алдаа гарсан. Одоогийн автомат үнэлгээг харуулж байна.'); }
-      }
+      setStage('Бодолтын үнэлгээг хүлээж байна…');
+      try {
+        const grading = await request('/attempts/' + attempt.id + '/ai-grade', { method: 'POST' });
+        if (!grading.enabled) setGradingNotice('AI үнэлгээ боломжгүй байсан тул одоогийн автомат үнэлгээг харуулж байна.');
+      } catch { setGradingNotice('AI үнэлгээ авахад алдаа гарсан. Одоогийн автомат үнэлгээг харуулж байна.'); }
       setStage('Дүнг нэгтгэж байна…');
       await request('/attempts/' + attempt.id + '/finish', { method: 'POST' });
       setFinished(true);
@@ -177,7 +175,7 @@ function ActiveAttempt({ attempt, questions }) {
     try {
       await request('/bookmarks/' + questionId, { method: saved ? 'DELETE' : 'POST' });
       setBookmarks((current) => ({ ...current, [questionId]: !saved }));
-      toast(saved ? 'Хадгалсан бодлогоос хаслаа' : 'Бодлогыг хадгаллаа');
+       toast(saved ? 'Хадгалсан асуултаас хаслаа' : 'Асуултыг хадгаллаа');
     } catch { toast('Бодлогыг хадгалж чадсангүй. Дахин оролдоно уу.'); }
     finally { bookmarkLock.current = false; setBookmarkBusy(false); }
   }

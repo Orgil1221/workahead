@@ -117,6 +117,9 @@ router.post('/checkout', requireAuth, rateLimitFlexible('checkout'), validate(ch
         amount: plan.priceMnt,
         transactionId,
         callbackUrl,
+        // Bank app (QPAY/E_COMMERCE) shows this title + logo image next to "Work Ahead"
+        title: plan.title,
+        remark: `Work Ahead — ${plan.title} (${plan.durationDays} хоногийн эрх)`,
       });
       await prisma.paymentTransaction.update({
         where: { id: txn.id },
