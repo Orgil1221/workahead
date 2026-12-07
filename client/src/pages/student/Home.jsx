@@ -4,6 +4,7 @@ import { api } from '../../api/client.js';
 import Spinner from '../../components/Spinner.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import useChatUnread from '../../chat/useChatUnread.js';
+import HomeHero from './HomeHero.jsx';
 import './Home.css';
 
 export default function StudentHome() {
@@ -40,15 +41,7 @@ export default function StudentHome() {
 
   return (
     <>
-      <div className="hero">
-        <div className="kicker mono">Улирлын · Явцын шалгалт</div>
-        <h1 className="hero-title">
-          Монгол Улсын Их Сургуулийн шалгалтад&nbsp;бэлтгэж буй <em>оюутнуудад зориулав</em>
-        </h1>
-        <p className="hero-sub muted">
-          Бодит шалгалтын асуултууд, иж бүрэн шийдэл, дасгал тест — нэг дор.
-        </p>
-      </div>
+      <HomeHero />
 
       <div className="page-title-row home-courses-heading">
         <h2>Хичээлүүд</h2>

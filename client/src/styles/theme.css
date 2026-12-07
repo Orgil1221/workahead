@@ -179,6 +179,8 @@ h3 { font-size: 1.05rem; }
   color: var(--accent);
   margin-bottom: 10px;
 }
+.hero-kicker-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 10px; }
+.hero-kicker-row .kicker { margin-bottom: 0; }
 .hero-title {
   font-family: var(--font-head);
   font-size: clamp(1.7rem, 5vw, 2.6rem);
@@ -916,6 +918,8 @@ input:focus, select:focus, textarea:focus {
 [data-theme="dark"] .badge.ok { background: rgba(125,212,154,.14); border-color: var(--ok); color: var(--ok); }
 [data-theme="dark"] .ai-feedback { background: rgba(168,196,255,.08); border-left-color: var(--blue-ink); }
 [data-theme="dark"] svg circle[fill="none"][stroke="rgba(216,208,189,.5)"] { stroke: rgba(255,255,255,.1); }
+
+/* Баярын горимын загвар → styles/festive.css */
 
 /* ── AI үнэлгээний overlay ── */
 .grading-overlay {

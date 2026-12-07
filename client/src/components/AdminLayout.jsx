@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
+import FestiveToggle from './FestiveToggle.jsx';
 import { useAdmin, useAdminUser } from '../pages/admin/AdminContext.jsx';
 import { AdminIcon } from '../pages/admin/AdminUI.jsx';
 import '../pages/admin/Admin.css';
@@ -65,7 +66,7 @@ export default function AdminLayout() {
     <a href="#admin-content" className="ad-skip-link">Үндсэн агуулга руу</a>
     <aside className="ad-sidebar">{brand()}{navigation()}<div className="ad-sidebar-bottom"><a href="/" target="_blank" rel="noreferrer" className="ad-site-link"><AdminIcon name="external" size={17} />Сайт нээх</a>{identity()}</div></aside>
     <div className="ad-main">
-      <header className="ad-topbar"><div className="ad-topbar-location"><button ref={menuRef} type="button" className="ad-icon-button ad-menu-button" aria-label="Админ цэс нээх" aria-haspopup="dialog" onClick={openDrawer}><AdminIcon name="menu" /></button><span>Удирдлага</span><AdminIcon name="chevron" size={13} /><strong>{current.label}</strong></div><div className="ad-topbar-actions"><span className="ad-role-label">{preview ? 'LOCAL PREVIEW' : 'АДМИН'}</span><ThemeToggle compact /><span className="ad-avatar ad-avatar--small" aria-label={user?.name || 'Админ'}>{(user?.name || 'А').slice(0, 1)}</span></div></header>
+      <header className="ad-topbar"><div className="ad-topbar-location"><button ref={menuRef} type="button" className="ad-icon-button ad-menu-button" aria-label="Админ цэс нээх" aria-haspopup="dialog" onClick={openDrawer}><AdminIcon name="menu" /></button><span>Удирдлага</span><AdminIcon name="chevron" size={13} /><strong>{current.label}</strong></div><div className="ad-topbar-actions"><span className="ad-role-label">{preview ? 'LOCAL PREVIEW' : 'АДМИН'}</span><FestiveToggle compact /><ThemeToggle compact /><span className="ad-avatar ad-avatar--small" aria-label={user?.name || 'Админ'}>{(user?.name || 'А').slice(0, 1)}</span></div></header>
       <main id="admin-content" tabIndex="-1" className={'ad-content ad-page--' + section}><Outlet /></main>
       <footer className="ad-footer"><span>WorkAhead · Удирдлагын орон зай</span><span>Контент. Суралцахуй. Ахиц.</span></footer>
     </div>

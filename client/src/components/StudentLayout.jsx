@@ -4,6 +4,7 @@ import useNotifications from '../notifications/useNotifications.js';
 import TabBar from './TabBar.jsx';
 import MobileHeader from './MobileHeader.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
+import FestiveToggle from './FestiveToggle.jsx';
 import { useUsageTracking } from '../analytics/useUsageTracking.js';
 import ChatInviteToast from '../chat/ChatInviteToast.jsx';
 
@@ -44,8 +45,9 @@ export default function StudentLayout() {
             {user?.name}
             {user?.program && <> · {user.program.name}</>}
           </div>
-          <div style={{ padding: '0 12px 6px' }}>
+          <div style={{ padding: '0 12px 6px', display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             <ThemeToggle />
+            <FestiveToggle />
           </div>
           <button className="nav-item" style={{ width: '100%', border: 'none', background: 'none', cursor: 'pointer' }}
             onClick={() => { logout(); navigate('/login'); }}>

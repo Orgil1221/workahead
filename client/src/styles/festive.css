@@ -1,0 +1,143 @@
+/* ═══════════ Баярын горим (New Year / Christmas) — улаан · ногоон · алт ═══════════
+   <html data-festive="on">       → палитр (light/dark дээр давхарлагдана)
+   <html data-festive-decor="on"> → цас + гэрлэн гирлянд (шалгалт өгөх үед унтарна)
+   Landing-д хэрэглэгдэхгүй — өөрийн брэнд системтэй. */
+
+[data-festive="on"] {
+  --paper: #f5f0e5;
+  --paper-raised: #fffdf8;
+  --ink: #1f1a16;
+  --accent: #b61f2e;        /* баярын улаан */
+  --accent-ink: #8f1623;
+  --ok: #2f7a43;            /* гацуурын ногоон */
+  --rule: #ddd2bf;
+  --festive-green: #276b45;
+  --festive-gold: #c69a3f;
+}
+[data-theme="dark"][data-festive="on"] {
+  --paper: #111912;         /* гүн гацуур-нүүрс */
+  --paper-raised: #1a2319;
+  --ink: #f2ede0;
+  --ink-soft: #d0c8b6;
+  --ink-faint: #b3ad99;
+  --accent: #ff6b63;
+  --accent-ink: #ff948b;
+  --ok: #7dd49a;
+  --rule: #2d3a2f;
+  --festive-green: #57a978;
+  --festive-gold: #e3bd6a;
+}
+
+/* Цас контентын цаана харагдах — shell-ийг дээр нь өргөнө */
+[data-festive="on"] .app-shell,
+[data-festive="on"] .admin-shell { position: relative; z-index: 1; }
+
+/* Брэндийн цэг ногоон */
+[data-festive="on"] .brand span,
+[data-festive="on"] .ad-brand span { color: var(--festive-green); }
+
+/* Цасан ширхэгийн товч идэвхтэй үед */
+[data-festive="on"] .theme-toggle[data-festive-mode="auto"],
+[data-festive="on"] .theme-toggle[data-festive-mode="on"] { border-color: color-mix(in srgb, var(--accent) 45%, var(--rule)); color: var(--accent); }
+
+/* Хичээлийн кодны шошго — нарийн ногоон хүрээ */
+[data-festive="on"] .course-code { border-color: color-mix(in srgb, var(--festive-green) 40%, var(--rule)); }
+
+/* ── Нүүрний hero: текст зүүн, гацуур мод баруун ── */
+.hero--festive {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: clamp(8px, 3vw, 32px);
+  align-items: end;
+  border-bottom-color: transparent;
+}
+.hero--festive > :not(.hero-tree) { grid-column: 1; }
+.hero--festive .hero-tree {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: end;
+  position: relative;
+  z-index: 1;
+  margin: -6px -4px -19px 0;
+}
+/* Доод хүрээ → candy cane тууз */
+.hero--festive::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -2px;
+  height: 4px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(-45deg, var(--accent) 0 7px, var(--paper-raised) 7px 14px);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+  opacity: .9;
+}
+.hero--festive .hero-title em { text-shadow: 0 0 22px color-mix(in srgb, var(--accent) 18%, transparent); }
+
+.hero--festive .ct { width: clamp(150px, 22vw, 226px); }
+/* Mobile: мод баруун тийш float — гарчиг түүнийг тойрон урсана */
+@media (max-width: 600px) {
+  .hero--festive { display: flow-root; }
+  .hero--festive .hero-tree { float: right; margin: -8px -10px 0 4px; }
+  .hero--festive .ct { width: 94px; }
+}
+@media (max-width: 360px) { .hero--festive .ct { width: 88px; } }
+
+/* ── Цас (FestiveSnow) — контентын цаана ── */
+.fs-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+
+/* ── Гэрлэн гирлянд (дэлгэцийн дээд хэсэг) ── */
+.fl {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 28px;
+  display: flex;
+  z-index: 45;
+  pointer-events: none;
+  --fl-wire: rgba(47, 61, 44, .62);
+  --fl-socket: #5d5340;
+}
+[data-theme="dark"] .fl { --fl-wire: rgba(205, 215, 195, .34); --fl-socket: #8b7f62; }
+.fl-seg { position: relative; flex: 1 1 0; min-width: 0; }
+.fl-seg::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: -8px;
+  height: 16px;
+  border-bottom: 1.4px solid var(--fl-wire);
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+}
+.fl-bulb {
+  position: absolute;
+  left: 50%; top: 10px;
+  width: 7px; height: 11px;
+  margin-left: -3.5px;
+  border-radius: 50% 50% 50% 50% / 42% 42% 58% 58%;
+  background: var(--lc);
+  box-shadow: 0 0 5px 1px color-mix(in srgb, var(--lc) 85%, transparent), 0 0 14px 3px color-mix(in srgb, var(--lc) 38%, transparent);
+  animation: fl-twinkle var(--t, 2.4s) ease-in-out var(--d, 0s) infinite;
+}
+.fl-bulb::before { content: ''; position: absolute; left: 1.5px; top: -3px; width: 4px; height: 4px; border-radius: 1px; background: var(--fl-socket); }
+.fl-bulb::after { content: ''; position: absolute; left: 1.5px; top: 2.5px; width: 1.6px; height: 3.5px; border-radius: 2px; background: rgba(255, 255, 255, .7); }
+.fl-seg:nth-child(4n+1) .fl-bulb { --lc: #ff4d5e; }
+.fl-seg:nth-child(4n+2) .fl-bulb { --lc: #ffd25a; }
+.fl-seg:nth-child(4n+3) .fl-bulb { --lc: #4fd88c; }
+.fl-seg:nth-child(4n+4) .fl-bulb { --lc: #5aaeff; }
+@keyframes fl-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; box-shadow: none; } }
+@media (max-width: 900px) { .fl-seg:nth-child(n+25) { display: none; } }
+@media (max-width: 560px) {
+  .fl { height: 24px; }
+  .fl-seg:nth-child(n+13) { display: none; }
+  .fl-bulb { top: 8px; width: 6px; height: 9px; margin-left: -3px; }
+}
+
+/* Гирляндад зай гаргах */
+[data-festive-decor="on"] .mobile-header { padding-top: 22px; }
+[data-festive-decor="on"] .sidebar { padding-top: 32px; }
+[data-festive-decor="on"] .ad-topbar { padding-top: 24px; }
+[data-festive-decor="on"] .ad-sidebar .ad-brand { margin-top: 12px; }
+@media (min-width: 768px) { [data-festive-decor="on"] .content { padding-top: 32px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fl-bulb { animation: none; }
+}

@@ -1,0 +1,61 @@
+/* ── Баярын гацуур мод (оюутны нүүр) ── */
+.ct {
+  display: block;
+  width: clamp(112px, 21vw, 182px);
+  aspect-ratio: 200 / 250;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transform-origin: 50% 92%;
+  animation: ct-rise .9s cubic-bezier(.2, .8, .2, 1) both;
+}
+.ct:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.ct-svg { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 92%; }
+@media (hover: hover) and (pointer: fine) {
+  .ct:hover .ct-svg { animation: ct-sway 2.6s ease-in-out; }
+}
+.ct:active .ct-svg { transform: scale(.985); }
+
+@keyframes ct-rise { from { opacity: 0; transform: translateY(12px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes ct-sway { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-1.6deg); } 75% { transform: rotate(1.3deg); } }
+
+/* Од */
+.ct-star { transform-box: fill-box; transform-origin: center; animation: ct-star 3.2s ease-in-out infinite; }
+.ct-glow { transform-box: fill-box; transform-origin: center; animation: ct-glow 3.2s ease-in-out infinite; }
+@keyframes ct-star { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes ct-glow { 0%, 100% { opacity: .55; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.1); } }
+
+/* Гэрлүүд */
+.ct-light { animation: ct-twinkle var(--t, 2.2s) ease-in-out var(--d, 0s) infinite; }
+.ct-halo { fill: var(--lc); opacity: .34; }
+.ct-bulb { fill: var(--lc); }
+@keyframes ct-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .38; } }
+.ct[data-lights="color"] .ct-c0 { --lc: #ff4d5e; }
+.ct[data-lights="color"] .ct-c1 { --lc: #ffd25a; }
+.ct[data-lights="color"] .ct-c2 { --lc: #5fe39a; }
+.ct[data-lights="color"] .ct-c3 { --lc: #6ab8ff; }
+.ct[data-lights="warm"] .ct-light { --lc: #ffd897; animation-duration: 3.8s; }
+.ct[data-lights="off"] .ct-light { --lc: #847c6c; animation: none; }
+.ct[data-lights="off"] .ct-halo { opacity: 0; }
+.ct[data-lights="off"] .ct-glow { opacity: .18; animation: none; }
+.ct[data-lights="off"] .ct-sparkle { opacity: 0; animation: none; }
+
+/* Агаарын оч */
+.ct-sparkle { fill: #d6a12e; opacity: 0; transform-box: fill-box; transform-origin: center; animation: ct-sparkle 3.4s ease-in-out var(--d, 0s) infinite; }
+[data-theme="dark"] .ct-sparkle { fill: #ffe7a3; }
+@keyframes ct-sparkle { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0); } 45%, 55% { opacity: 1; transform: scale(1) rotate(45deg); } }
+
+/* Дарахад одноос цацрах оч */
+.ct-burst circle { animation: ct-burst .85s cubic-bezier(.2, .7, .3, 1) forwards; }
+@keyframes ct-burst { from { transform: translate(0, 0); opacity: 1; } to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ct, .ct-svg, .ct-star, .ct-glow, .ct-light, .ct-sparkle, .ct-burst circle { animation: none !important; }
+  .ct-sparkle { opacity: .75; }
+  .ct[data-lights="off"] .ct-sparkle { opacity: 0; }
+}

@@ -8,6 +8,7 @@ import ForgotPassword from './pages/ForgotPassword.jsx';
 import Landing from './pages/Landing.jsx';
 import AdminLayout from './components/AdminLayout.jsx';
 import StudentLayout from './components/StudentLayout.jsx';
+import FestiveLayer from './components/FestiveLayer.jsx';
 
 // Admin pages
 import AdminDashboard from './pages/admin/Dashboard.jsx';
@@ -40,6 +41,7 @@ const DashboardPreview = import.meta.env.DEV ? lazy(() => import('./pages/studen
 const ProfilePreview = import.meta.env.DEV ? lazy(() => import('./pages/student/ProfilePreview.jsx')) : null;
 const PaymentPreview = import.meta.env.DEV ? lazy(() => import('./pages/student/PaymentPreview.jsx')) : null;
 const StudyPreview = import.meta.env.DEV ? lazy(() => import('./pages/student/StudyPreview.jsx')) : null;
+const HomePreview = import.meta.env.DEV ? lazy(() => import('./pages/student/HomePreview.jsx')) : null;
 const AdminPreview = import.meta.env.DEV ? lazy(() => import('./pages/admin/AdminPreview.jsx')) : null;
 const ChatDemo = import.meta.env.DEV ? lazy(() => import('./chat/ChatDemo.jsx')) : null;
 
@@ -145,15 +147,17 @@ function Footer() {
 
 export default function App() {
   const { pathname } = useLocation();
-  const isLocalPreview = import.meta.env.DEV && (['/preview/landing', '/preview/dashboard', '/preview/profile', '/preview/payment'].includes(pathname) || ['/preview/study', '/preview/admin'].some((base) => pathname === base || pathname.startsWith(base + '/')));
+  const isLocalPreview = import.meta.env.DEV && (['/preview/landing', '/preview/dashboard', '/preview/profile', '/preview/payment', '/preview/home'].includes(pathname) || ['/preview/study', '/preview/admin'].some((base) => pathname === base || pathname.startsWith(base + '/')));
   return (
     <>
       {!isLocalPreview && <WarmupBanner />}
+      <FestiveLayer />
       <Routes>
         {ChatDemo && <Route path="/preview/chat" element={<Suspense fallback={<p role="status">Ачаалж байна…</p>}><ChatDemo /></Suspense>} />}
         {AdminPreview && <Route path="/preview/admin/*" element={<Suspense fallback={<p role="status">Ачаалж байна…</p>}><AdminPreview /></Suspense>} />}
         {import.meta.env.DEV && <Route path="/preview/landing" element={<Landing preview />} />}
         {StudyPreview && <Route path="/preview/study/*" element={<Suspense fallback={<p role="status">Ачаалж байна…</p>}><StudyPreview /></Suspense>} />}
+        {HomePreview && <Route path="/preview/home" element={<Suspense fallback={<p role="status">Ачаалж байна…</p>}><HomePreview /></Suspense>} />}
         {DashboardPreview && <Route path="/preview/dashboard" element={<Suspense fallback={<p role="status">Ачаалж байна…</p>}><DashboardPreview /></Suspense>} />}
         {ProfilePreview && <Route path="/preview/profile" element={<Suspense fallback={<p role="status">Ачаалж байна…</p>}><ProfilePreview /></Suspense>} />}
         {PaymentPreview && <Route path="/preview/payment" element={<Suspense fallback={<p role="status">Ачаалж байна…</p>}><PaymentPreview /></Suspense>} />}
