@@ -8,10 +8,10 @@ function ubDate(date = new Date()) {
   return { year: get('year'), month: get('month'), day: get('day') };
 }
 
-// Dec 15 – Jan 10 (Улаанбаатарын цагаар) — landing-тай ижил логик (Landing.jsx isNewYearSeason).
+// Dec 1 – Jan 10 (Улаанбаатарын цагаар). Landing-ийн чимэглэл (Landing.jsx isNewYearSeason) тусдаа, Dec 15-аас.
 export function isFestiveSeason(date = new Date()) {
   const { month, day } = ubDate(date);
-  return (month === 12 && day >= 15) || (month === 1 && day <= 10);
+  return month === 12 || (month === 1 && day <= 10);
 }
 
 // Хэрэглэгчийн сонголт: 'auto' (улирлаар), 'on' (албадан), 'off' (унтраах).
