@@ -239,8 +239,10 @@ router.post('/:id/ai-grade', async (req, res, next) => {
     if (failed) console.error(`[ai-grade] attempt ${attempt.id}: ${graded} graded, ${failed} failed of ${jobs.length}`);
 
     // Дууссан шалгалтыг дахин үнэлүүлсэн бол нийт оноог шинэчилнэ
+    // Үнэлж байх хооронд шалгалт дууссан байж болно (client timeout) — тэгвэл оноог дахин тооцно
     let score;
-    if (attempt.finishedAt && graded) {
+    const finishedNow = attempt.finishedAt || (graded && (await prisma.testAttempt.findUnique({ where: { id: attempt.id }, select: { finishedAt: true } }))?.finishedAt);
+    if (finishedNow && graded) {
       const sum = await prisma.attemptAnswer.aggregate({ where: { attemptId: attempt.id }, _sum: { pointsEarned: true } });
       score = sum._sum.pointsEarned ?? 0;
       await prisma.testAttempt.update({ where: { id: attempt.id }, data: { score } });

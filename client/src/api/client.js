@@ -77,7 +77,7 @@ export function warmup() {
   return warmupPromise;
 }
 
-export async function api(path, { method = 'GET', body, formData } = {}) {
+export async function api(path, { method = 'GET', body, formData, timeout: customTimeout } = {}) {
   let lastErr = null;
   for (let attempt = 0; attempt <= RETRY_COUNT; attempt++) {
     try {
@@ -91,7 +91,8 @@ export async function api(path, { method = 'GET', body, formData } = {}) {
       }
 
       // longer timeout on retries — cold start needs it
-      const timeout = attempt === 0 ? DEFAULT_TIMEOUT : 15000;
+      // AI үнэлгээ зэрэг удаан хүсэлтүүд өөрийн timeout-оо дамжуулна
+      const timeout = customTimeout ?? (attempt === 0 ? DEFAULT_TIMEOUT : 15000);
       const options = {
         method,
         headers,

@@ -86,7 +86,7 @@ function AiStatusPanel() {
   const [error, setError] = useState(null);
   async function check() {
     setBusy(true); setError(null);
-    try { setState(await api('/admin/settings/ai-status')); } catch (err) { setError(err); }
+    try { setState(await api('/admin/settings/ai-status', { timeout: 60000 })); } catch (err) { setError(err); }
     finally { setBusy(false); }
   }
   const failedReasons = [...new Set((state?.models || []).filter((m) => !m.ok).map((m) => m.reason))];

@@ -5,8 +5,10 @@ const MODELS = [...new Set([process.env.GEMINI_MODEL, 'gemini-flash-latest', 'ge
 const endpoint = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 // Render (Сингапур)-ийн IP-ээс Gemini "User location is not supported" гэдэг тул Vercel (АНУ)
 // дээрх client/api/ai-proxy.js-ээр дамжуулна. Хоёулаа тохируулсан үед л proxy ашиглана.
-const PROXY_URL = process.env.AI_PROXY_URL;
-const PROXY_SECRET = process.env.AI_PROXY_SECRET;
+// Dashboard-д хуулахад орсон хоосон зай / хашилтыг хасна
+const cleanEnv = (value) => String(value || '').trim().replace(/^(['"])(.*)\1$/, '$2').trim();
+const PROXY_URL = cleanEnv(process.env.AI_PROXY_URL);
+const PROXY_SECRET = cleanEnv(process.env.AI_PROXY_SECRET);
 const viaProxy = () => Boolean(PROXY_URL && PROXY_SECRET);
 
 function postGenerate(model, payload, timeoutMs) {
@@ -161,20 +163,20 @@ function classify(status, message) {
 }
 export async function diagnoseGemini() {
   if (!KEY) return { configured: false, models: [] };
-  const models = [];
-  for (const model of MODELS) {
+  // Бүх model-ийг зэрэг шалгана — нийт хугацаа ~15с-ээс хэтрэхгүй (client timeout-д багтана)
+  const models = await Promise.all(MODELS.map(async (model) => {
     const started = Date.now();
     try {
-      const res = await postGenerate(model, { contents: [{ role: 'user', parts: [{ text: 'Reply with exactly this JSON: {"ok":true}' }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } }, 20000);
+      const res = await postGenerate(model, { contents: [{ role: 'user', parts: [{ text: 'Reply with exactly this JSON: {"ok":true}' }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } }, 15000);
       const body = await res.text();
       let message = '';
       try { message = JSON.parse(body)?.error?.message || ''; } catch {}
-      models.push(res.ok
+      return res.ok
         ? { model, ok: true, status: res.status, ms: Date.now() - started }
-        : { model, ok: false, status: res.status, reason: classify(res.status, message), message: message.slice(0, 240), ms: Date.now() - started });
+        : { model, ok: false, status: res.status, reason: classify(res.status, message), message: message.slice(0, 240), ms: Date.now() - started };
     } catch (error) {
-      models.push({ model, ok: false, status: 0, reason: classify(0, ''), message: error.name === 'TimeoutError' ? 'timeout (20с)' : String(error.message).slice(0, 160), ms: Date.now() - started });
+      return { model, ok: false, status: 0, reason: classify(0, ''), message: error.name === 'TimeoutError' ? 'timeout (15с)' : String(error.message).slice(0, 160), ms: Date.now() - started };
     }
-  }
+  }));
   return { configured: true, via: viaProxy() ? 'proxy' : 'direct', configuredModel: process.env.GEMINI_MODEL || null, working: models.find((m) => m.ok)?.model || null, models };
 }

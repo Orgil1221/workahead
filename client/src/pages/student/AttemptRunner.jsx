@@ -246,7 +246,7 @@ function ActiveAttempt({ attempt, questions }) {
       if (results.some((result) => result.status === 'rejected')) throw new Error('SAVE_FAILED');
       setStage('AI таны хариултуудыг зөв хариулттай харьцуулж шалгаж байна… (30–60 секунд)');
       try {
-        const grading = await request('/attempts/' + attempt.id + '/ai-grade', { method: 'POST' });
+        const grading = await request('/attempts/' + attempt.id + '/ai-grade', { method: 'POST', timeout: 95000 });
         if (!grading.enabled) setGradingNotice('AI үнэлгээ боломжгүй байсан тул одоогийн автомат үнэлгээг харуулж байна.');
         else if (grading.failed) setGradingNotice(`${grading.failed} хариултыг AI үнэлж амжсангүй. Доорх товчоор дахин үнэлүүлнэ үү.`);
       } catch { setGradingNotice('AI үнэлгээ авахад алдаа гарсан. Одоогийн автомат үнэлгээг харуулж байна.'); }

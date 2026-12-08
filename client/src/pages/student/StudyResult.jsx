@@ -27,7 +27,7 @@ export default function StudyResult({ attemptId, initialAttempt, gradingNotice }
     setRegrading(true);
     setRegradeMessage('');
     try {
-      const result = await request('/attempts/' + (attempt?.id || attemptId) + '/ai-grade', { method: 'POST' });
+      const result = await request('/attempts/' + (attempt?.id || attemptId) + '/ai-grade', { method: 'POST', timeout: 95000 });
       const reloaded = await request('/attempts/' + (attempt?.id || attemptId));
       setFresh(reloaded.attempt);
       setRegradeMessage(!result.enabled ? 'AI үнэлгээ одоогоор идэвхгүй байна.' : result.failed ? `${result.graded} хариулт үнэлэгдлээ, ${result.failed} нь амжилтгүй. Дахин оролдоно уу.` : `${result.graded} хариултыг AI үнэллээ.`);

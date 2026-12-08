@@ -5,10 +5,15 @@
 // Хамгаалалт: зөвхөн AI_PROXY_SECRET-тэй (Render ↔ Vercel хуваалцсан нууц) хүсэлтийг
 // хүлээн авна; зөвхөн generateContent, зөвхөн gemini-* model. Gemini түлхүүрийг Render
 // өөрөө x-goog-api-key header-ээр дамжуулна — Vercel дээр хадгалагдахгүй.
-import { timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 
 const MODEL = /^gemini-[a-z0-9.-]{1,60}$/;
 const MAX_BODY = 300_000;
+
+// Dashboard-д хуулахад орсон хоосон зай / хашилтыг хасна
+const clean = (value) => String(value || '').trim().replace(/^(['"])(.*)\1$/, '$2').trim();
+// Аль тал зөрж байгааг харуулах богино хурууны хээ (SHA-256-ийн эхний 8 тэмдэгт) — нууцыг задлахгүй
+const fingerprint = (value) => (value ? createHash('sha256').update(value).digest('hex').slice(0, 8) : '-');
 
 function safeEqual(a, b) {
   const x = Buffer.from(String(a || ''));
@@ -20,9 +25,12 @@ const fail = (res, status, message) => res.status(status).setHeader('Cache-Contr
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return fail(res, 405, 'AI proxy: method not allowed');
-  const secret = process.env.AI_PROXY_SECRET;
+  const secret = clean(process.env.AI_PROXY_SECRET);
   if (!secret || secret.length < 24) return fail(res, 503, 'AI proxy: AI_PROXY_SECRET is not configured on Vercel');
-  if (!safeEqual(req.headers['x-ai-proxy-secret'], secret)) return fail(res, 401, 'AI proxy: unauthorized (AI_PROXY_SECRET mismatch)');
+  const given = clean(req.headers['x-ai-proxy-secret']);
+  if (!safeEqual(given, secret)) {
+    return fail(res, 401, `AI proxy: unauthorized (AI_PROXY_SECRET mismatch — Vercel: ${secret.length} тэмдэгт, fp ${fingerprint(secret)}; Render-ээс ирсэн: ${given.length} тэмдэгт, fp ${fingerprint(given)})`);
+  }
 
   const key = req.headers['x-goog-api-key'];
   const { model, payload } = (typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body) || {};
