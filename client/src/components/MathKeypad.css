@@ -1,0 +1,228 @@
+/* Photomath маягийн томьёоны гар */
+.mk {
+  --mk-bg: #ffffff;
+  --mk-ink: #1d1d1f;
+  --mk-soft: #4b4b52;
+  --mk-line: #e4e4e7;
+  --mk-digit: #f2f2f3;
+  --mk-press: #e2e2e6;
+  --mk-pill-line: #cfcfd4;
+  --mk-pill-active: #111113;
+  --mk-pill-active-ink: #ffffff;
+  --mk-dot: #c2183b;
+  --mk-key-h: 58px;
+  position: relative;
+  background: var(--mk-bg);
+  color: var(--mk-ink);
+  border: 1px solid var(--mk-line);
+  border-radius: 16px;
+  overflow: visible;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  font-family: var(--font-body, system-ui, sans-serif);
+  margin-top: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+}
+[data-theme="dark"] .mk {
+  --mk-bg: #1c1b19;
+  --mk-ink: #f3f1ec;
+  --mk-soft: #c9c5bc;
+  --mk-line: #34312c;
+  --mk-digit: #262421;
+  --mk-press: #3a3732;
+  --mk-pill-line: #4a463f;
+  --mk-pill-active: #f3f1ec;
+  --mk-pill-active-ink: #1c1b19;
+  --mk-dot: #ff5a72;
+}
+
+/* Утсан дээр — дэлгэцийн доод хэсэгт наалттай */
+.mk--floating {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 70;
+  margin: 0;
+  border-radius: 18px 18px 0 0;
+  border-width: 1px 0 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, .12);
+  animation: mk-up .22s cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes mk-up { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .mk--floating { animation: none; } }
+
+.mk button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  margin: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mk button:focus-visible { outline: 2px solid var(--blue-ink, #2b55c0); outline-offset: -2px; border-radius: 8px; }
+
+/* 1 — Үйлдлийн мөр */
+.mk-actions {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  align-items: center;
+  padding: 6px 4px 2px;
+}
+.mk-act {
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--mk-ink);
+  transition: background .12s ease;
+}
+.mk-act:active { background: var(--mk-press); }
+.mk-act--abc { font-size: 1.12rem; font-weight: 500; letter-spacing: .01em; }
+
+/* 2 — Pill tab-ууд */
+.mk-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding: 8px 10px 12px;
+}
+.mk-tab {
+  height: 46px;
+  border-radius: 999px !important;
+  border: 1.5px solid var(--mk-pill-line) !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.12;
+  font-size: .8rem;
+  color: var(--mk-soft) !important;
+  white-space: pre;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.mk-tab span:first-child { font-size: .84rem; }
+.mk-tab.is-active {
+  background: var(--mk-pill-active) !important;
+  border-color: var(--mk-pill-active) !important;
+  color: var(--mk-pill-active-ink) !important;
+  font-weight: 600;
+}
+
+/* 3 — Товчны тор */
+.mk-grid { border-top: 1px solid var(--mk-line); }
+.mk-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+}
+.mk-row + .mk-row { border-top: 1px solid var(--mk-line); }
+.mk-key {
+  position: relative;
+  height: var(--mk-key-h);
+  display: grid;
+  place-items: center;
+  font-size: 1.38rem;
+  font-weight: 400;
+  color: var(--mk-ink);
+  border-left: 1px solid var(--mk-line) !important;
+  transition: background .1s ease;
+  min-width: 0;
+  overflow: hidden;
+}
+.mk-key:first-child { border-left: 0 !important; }
+.mk-key--digit { background: var(--mk-digit) !important; font-size: 1.42rem; }
+.mk-key--op { font-size: 1.5rem; }
+.mk-key:active, .mk-key.is-open { background: var(--mk-press) !important; }
+.mk-key--digit.has-variants::after, .mk-key--op.has-variants::after { display: none; }
+.mk-key.has-variants::after {
+  content: '';
+  position: absolute;
+  right: 7px;
+  bottom: 6px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--mk-dot);
+}
+.mk-row:last-child .mk-key:first-child { border-bottom-left-radius: 15px; }
+.mk-row:last-child .mk-key:last-child { border-bottom-right-radius: 15px; }
+.mk--floating .mk-row:last-child .mk-key { border-radius: 0; }
+
+/* Загварын тэмдэглэгээ (тасархай нүд, бутархай, язгуур …) */
+.mk-box {
+  display: inline-block;
+  width: 1em;
+  height: 1.1em;
+  border: 1.5px dashed currentColor;
+  border-radius: 3px;
+  opacity: .6;
+  vertical-align: middle;
+}
+.mk-box--sm { width: .74em; height: .78em; border-width: 1.3px; }
+.mk-frac { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; font-size: 1.15rem; line-height: 1; }
+.mk-frac i { display: block; width: 1.05em; height: 1.5px; background: currentColor; border-radius: 1px; }
+.mk-frac--bare { gap: 3px; }
+.mk-frac em { font-style: italic; font-size: .82rem; }
+.mk-pow { display: inline-flex; align-items: flex-start; }
+.mk-pow sup { font-size: .62em; margin-left: 2px; line-height: 1; }
+.mk-pow sub { font-size: .62em; margin-left: 2px; align-self: flex-end; line-height: 1; }
+.mk-sqrt { display: inline-flex; align-items: center; position: relative; }
+.mk-sqrt sup { position: absolute; left: -.15em; top: -.1em; font-size: .5em; }
+.mk-rad { font-size: 1.15em; margin-right: -1px; }
+.mk-rad-body { border-top: 1.5px solid currentColor; padding: 2px 2px 0; margin-top: -3px; line-height: 1; }
+.mk-paren { display: inline-flex; align-items: center; gap: 2px; font-size: 1.2rem; }
+.mk-fn { display: inline-flex; align-items: center; gap: 1px; font-size: 1.12rem; }
+.mk-var, .mk-fn em, .mk-pow em { font-family: 'Times New Roman', Georgia, serif; font-style: italic; font-size: 1.15em; }
+.mk-inline { display: inline-flex; align-items: center; gap: 3px; }
+.mk-lim { display: inline-flex; flex-direction: column; align-items: center; line-height: 1; font-size: 1rem; }
+.mk-lim small { font-size: .6rem; opacity: .8; }
+.mk-int { display: inline-flex; align-items: center; position: relative; font-size: 1.35rem; padding-right: .5em; }
+.mk-int sup { position: absolute; right: 0; top: -.1em; font-size: .45em; }
+.mk-int sub { position: absolute; right: .1em; bottom: -.1em; font-size: .45em; }
+
+/* Нэмэлт хувилбарын popover */
+.mk-popover {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  max-width: calc(100% - 12px);
+  overflow-x: auto;
+  background: var(--mk-bg);
+  border: 1px solid var(--mk-line);
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .18);
+  animation: mk-pop .14s ease-out;
+}
+@keyframes mk-pop { from { opacity: 0; transform: translateY(6px) scale(.97); } to { opacity: 1; transform: none; } }
+.mk-pop-key {
+  min-width: 46px;
+  height: 46px;
+  padding: 0 8px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  font-size: 1.2rem;
+  background: var(--mk-digit) !important;
+  white-space: nowrap;
+}
+.mk-pop-key:active { background: var(--mk-press) !important; }
+
+@media (max-width: 420px) {
+  .mk { --mk-key-h: 52px; }
+  .mk-tabs { gap: 6px; padding: 6px 8px 10px; }
+  .mk-tab { height: 42px; font-size: .72rem; }
+  .mk-tab span:first-child { font-size: .76rem; }
+  .mk-key { font-size: 1.22rem; }
+  .mk-key--digit { font-size: 1.3rem; }
+  .mk-act { height: 42px; }
+}
+@media (max-width: 350px) {
+  .mk { --mk-key-h: 48px; }
+  .mk-tab { font-size: .66rem; }
+}

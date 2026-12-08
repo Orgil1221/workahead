@@ -76,15 +76,26 @@ router.get('/:id', requireAuth, async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// Solution lookup for bookmarked questions (student-facing)
+// Solution lookup for bookmarked / review questions (student-facing).
+// Зөвхөн тухайн шалгалтад эрхтэй БӨГӨӨД уг шалгалтыг дор хаяж нэг удаа дуусгасан
+// хэрэглэгчид бодолтыг өгнө — шалгалт өгч байх үед эсвэл эрх дууссаны дараа
+// асуултын ID-гаар хариу авах боломжийг хаана.
 router.get('/solution/:questionId', requireAuth, async (req, res, next) => {
   try {
     const question = await prisma.question.findUnique({
-      where: { id: req.params.questionId },
-      select: { modelSolution: true, answer: true },
+      where: { id: String(req.params.questionId) },
+      select: { examId: true, modelSolution: true, answer: true },
     });
     if (!question) return res.status(404).json({ error: 'Асуулт олдсонгүй' });
-    res.json(question);
+    if (req.user.role !== 'ADMIN') {
+      if (!(await userHasExamAccess(req.user.id, question.examId))) return next(paymentRequired());
+      const finished = await prisma.testAttempt.findFirst({
+        where: { userId: req.user.id, examId: question.examId, finishedAt: { not: null } },
+        select: { id: true },
+      });
+      if (!finished) return res.status(403).json({ error: 'Шалгалтаа дуусгасны дараа бодолт харагдана', code: 'ATTEMPT_NOT_FINISHED' });
+    }
+    res.json({ modelSolution: question.modelSolution, answer: question.answer });
   } catch (e) { next(e); }
 });
 

@@ -1031,94 +1031,6 @@ input:focus, select:focus, textarea:focus {
   --keycap-background: #2e2921;
 }
 
-/* ═══════════ PhotoMath маягийн виртуал клавиатур (MathLive CSS vars) ═══════════ */
-:root {
-  --keycap-height: 56px;
-  --keycap-gap: 6px;
-  --keycap-font-size: 1.24rem;
-  --keycap-glyph-size: 1.16rem;
-  --keyboard-toolbar-font-size: .95rem;
-  --keyboard-padding-horizontal: 0px;
-  --keyboard-padding-top: 6px;
-  --keyboard-padding-bottom: 8px;
-
-  /* Frame fill — товчууд дэлгэцийн ирмэг хүртэл */
-  --keyboard-border: none;
-  --keycap-border: none;
-  --keycap-border-bottom: none;   /* flat — 3D сүүдэргүй, зураг дээрх шиг дөрвөлжин */
-  --keycap-border-radius: 4px;
-
-  --keyboard-background: #f6f4ef;
-  --keyboard-horizontal-rule: 1px solid rgba(216, 208, 189, .45);
-
-  --keyboard-toolbar-text: var(--ink-soft);
-  --keyboard-toolbar-text-active: #fffdf7;
-  --keyboard-toolbar-background: transparent;
-  --keyboard-toolbar-background-hover: rgba(33, 29, 23, .06);
-  --keyboard-toolbar-background-selected: var(--ink);
-
-  --keycap-background: #fffdf7;
-  --keycap-background-hover: #faf7ef;
-  --keycap-background-active: #ece7da;
-  --keycap-background-pressed: #e0dacb;
-  --keycap-text: var(--ink);
-  --keycap-text-active: var(--ink);
-  --keycap-secondary-background: #efece3;
-  --keycap-secondary-text: var(--ink-soft);
-
-  /* Клавиатурын tab/digit өнгө — :root дээр зарласнаар dark override
-     ([data-theme="dark"]) body-гоор даруулахгүй, shadow DOM руу зөв өвлөгдөнө */
-  --mkb-tab-bg: #eceae4;
-  --mkb-tab-text: #3c372e;
-  --mkb-tab-active-bg: #26221b;
-  --mkb-tab-active-text: #fffdf7;
-  --mkb-digit: #f0f0ee;
-}
-math-virtual-keyboard { width: 100vw; max-width: 100vw; }
-[data-theme="dark"] {
-  --keyboard-background: #1d1a15;
-  --keyboard-horizontal-rule: 1px solid rgba(255, 255, 255, .07);
-  --keyboard-toolbar-text: var(--ink-soft);
-  --keyboard-toolbar-text-active: #1d1a15;
-  --keyboard-toolbar-background-selected: #fffdf7;
-  --keycap-background: #2e2a22;
-  --keycap-background-hover: #37322a;
-  --keycap-background-active: #403a2f;
-  --keycap-background-pressed: #26221b;
-  --keycap-text: var(--ink);
-  --keycap-border-bottom: none;
-  --keycap-secondary-background: #26221c;
-
-  /* Dark mode tab/digit — тод дэвсгэр дээр эсрэг өнгөөр ялгагдана */
-  --mkb-tab-bg: #3a342a;
-  --mkb-tab-text: var(--ink);
-  --mkb-tab-active-bg: #fffdf7;
-  --mkb-tab-active-text: #1d1a15;
-  --mkb-digit: #26221b;
-}
-
-/* Клавиатур — жижиг утасны дэлгэцэнд авто таарна */
-@media (max-width: 430px) {
-  :root {
-    --keycap-height: 50px;
-    --keycap-gap: 5px;
-    --keycap-font-size: 1.1rem;
-    --keycap-glyph-size: 1.04rem;
-    --keyboard-toolbar-font-size: .9rem;
-    --keyboard-padding-horizontal: 5px;
-    --keyboard-padding-top: 6px;
-    --keyboard-padding-bottom: 8px;
-  }
-}
-@media (max-width: 360px) {
-  :root {
-    --keycap-height: 47px;
-    --keycap-gap: 4px;
-    --keycap-font-size: 1.02rem;
-    --keyboard-toolbar-font-size: .85rem;
-  }
-}
-
 /* ── Aurora on/off switch ── */
 .switch {
   position: relative;
@@ -1171,3 +1083,17 @@ math-virtual-keyboard { width: 100vw; max-width: 100vw; }
 [data-theme="dark"] .switch input:checked + .switch-slider {
   background: var(--blue-ink);
 }
+
+/* ── Skeleton ачааллын дэлгэц ── */
+.sk { position: relative; overflow: hidden; background: color-mix(in srgb, var(--ink) 7%, transparent); border-radius: 8px; }
+.sk::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--paper) 60%, transparent), transparent); animation: sk-shimmer 1.4s ease-in-out infinite; }
+@keyframes sk-shimmer { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .sk::after { animation: none; } }
+.sk-page { display: grid; gap: 18px; padding: 4px 0; }
+.sk-eyebrow { width: 120px; height: 10px; }
+.sk-title { width: min(420px, 80%); height: 30px; border-radius: 10px; }
+.sk-line { height: 12px; }
+.sk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 6px; }
+.sk-card { padding: 20px; border: 1px solid var(--rule); border-radius: 18px; background: var(--paper); display: grid; gap: 12px; }
+.sk-chip { width: 44px; height: 44px; border-radius: 12px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

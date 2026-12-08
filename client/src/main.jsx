@@ -6,7 +6,6 @@ import { AuthProvider } from './context/AuthContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
 import './styles/theme.css';
 import './styles/festive.css';
-import './mathKeyboardSetup.js';
 
 document.documentElement.dataset.theme = localStorage.getItem('wa_theme') || 'light';
 try {

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import './Study.css';
+import PageSkeleton from '../../components/PageSkeleton.jsx';
 
 const paths = {
   arrow: 'M5 12h14m-6-6 6 6-6 6',
@@ -26,6 +27,7 @@ export function StudyHeading({ eyebrow, title, description, back, children }) {
   </header>;
 }
 export function StudyState({ loading, error, title = 'Одоогоор мэдээлэл алга', description, retry, children }) {
+  if (loading && !error) return <PageSkeleton />;
   return <div className="sl-state sl-card" role={error ? 'alert' : 'status'}>
     <span className={loading ? 'sl-loader' : 'sl-state-icon'}>{!loading && <StudyIcon name={error ? 'flag' : 'book'} size={26} />}</span>
     <h2>{loading ? 'Ачаалж байна…' : error ? 'Мэдээлэл ачаалж чадсангүй' : title}</h2>

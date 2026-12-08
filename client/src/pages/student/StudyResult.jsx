@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import MathText from '../../components/MathText.jsx';
 import { useStudy, useStudyLoad } from './StudyContext.jsx';
 import { StudyHeading, StudyIcon, StudyState } from './StudyUI.jsx';
+import { examTerms } from './examTerms.js';
 
 export default function StudyResult({ attemptId, initialAttempt, gradingNotice }) {
   const { request, base } = useStudy();
@@ -15,17 +16,18 @@ export default function StudyResult({ attemptId, initialAttempt, gradingNotice }
   const answered = answers.filter((answer) => answer.givenAnswer?.trim()).length;
   const correct = answers.filter((answer) => answer.isCorrect).length;
   const filtered = answers.filter((answer) => filter === 'all' || (filter === 'correct' ? answer.isCorrect : !answer.isCorrect));
+  const terms = examTerms(attempt.exam);
   const isTest = attempt.mode === 'TEST' || attempt.format === 'TEST';
   return <div className="sl-page">
     <StudyHeading back={{ to: base + '/history', label: 'Дүнгийн түүх' }} eyebrow={isTest ? 'ТЕСТ / ҮР ДҮН' : 'ЗАДГАЙ / ҮР ДҮН'} title="Шалгалтын дүн" description={attempt.exam.title} />
     <section className="sl-card sl-result-hero">
       <div className="sl-score-ring" style={{ '--score': Math.max(0, Math.min(100, percent)) + '%' }} aria-label={'Авсан оноо ' + percent + ' хувь'}><div><strong>{percent}%</strong><span>Гүйцэтгэл</span></div></div>
-      <div><div className="sl-eyebrow">ШАЛГАЛТ ДУУССАН</div><h2>{attempt.score} / {attempt.totalPoints} оноо</h2><p>Зөв хариу болон бодолтоо харьцуулж, алдсан хэсгээ давтаарай.</p><div className="sl-actions"><Link className="sl-button sl-button-green" to={base + '/exam/' + attempt.examId}>Дахин ажиллах<StudyIcon name="arrow" size={16} /></Link><Link className="sl-button" to={base + '/review'}>Алдсан бодлого</Link></div></div>
+      <div><div className="sl-eyebrow">ШАЛГАЛТ ДУУССАН</div><h2>{attempt.score} / {attempt.totalPoints} оноо</h2><p>Зөв хариу болон бодолтоо харьцуулж, алдсан хэсгээ давтаарай.</p><div className="sl-actions"><Link className="sl-button sl-button-green" to={base + '/exam/' + attempt.examId}>Дахин ажиллах<StudyIcon name="arrow" size={16} /></Link><Link className="sl-button" to={base + '/review'}>Алдсан {terms.itemLower}</Link></div></div>
     </section>
     {gradingNotice && <p className="sl-error" role="status">{gradingNotice}</p>}
     <div className="sl-stats"><div className="sl-stat"><strong>{answered}</strong><span>Илгээсэн хариулт</span></div><div className="sl-stat"><strong>{correct}</strong><span>Зөв хариулт</span></div><div className="sl-stat"><strong>{isTest ? 'Тест' : 'Задгай'}</strong><span>Ажилласан горим</span></div></div>
     <div className="sl-section-title"><h2>Хариултын дэлгэрэнгүй</h2><div className="sl-filter" aria-label="Хариултын төлөв">{[['all', 'Бүгд', answers.length], ['wrong', 'Давтах', answers.length - correct], ['correct', 'Зөв', correct]].map(([value, label, count]) => <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label} · {count}</button>)}</div></div>
-    <p className="sl-note">Илгээсэн хариултуудыг харуулж байна. Хариулаагүй бодлого нийт оноонд багтана, авах оноо нь 0.</p>
+    <p className="sl-note">Илгээсэн хариултуудыг харуулж байна. Хариулаагүй {terms.itemLower} нийт оноонд багтана, авах оноо нь 0.</p>
     <div className="sl-result-list">{filtered.map((answer) => {
       const question = answer.question;
       const choiceQuestion = question.type === 'test' || (isTest && question.choices?.length >= 2 && question.choices?.length <= 4);

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import PageSkeleton from './PageSkeleton.jsx';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
@@ -67,7 +68,7 @@ export default function AdminLayout() {
     <aside className="ad-sidebar">{brand()}{navigation()}<div className="ad-sidebar-bottom"><a href="/" target="_blank" rel="noreferrer" className="ad-site-link"><AdminIcon name="external" size={17} />Сайт нээх</a>{identity()}</div></aside>
     <div className="ad-main">
       <header className="ad-topbar"><div className="ad-topbar-location"><button ref={menuRef} type="button" className="ad-icon-button ad-menu-button" aria-label="Админ цэс нээх" aria-haspopup="dialog" onClick={openDrawer}><AdminIcon name="menu" /></button><span>Удирдлага</span><AdminIcon name="chevron" size={13} /><strong>{current.label}</strong></div><div className="ad-topbar-actions"><span className="ad-role-label">{preview ? 'LOCAL PREVIEW' : 'АДМИН'}</span><FestiveToggle compact /><ThemeToggle compact /><span className="ad-avatar ad-avatar--small" aria-label={user?.name || 'Админ'}>{(user?.name || 'А').slice(0, 1)}</span></div></header>
-      <main id="admin-content" tabIndex="-1" className={'ad-content ad-page--' + section}><Outlet /></main>
+      <main id="admin-content" tabIndex="-1" className={'ad-content ad-page--' + section}><Suspense fallback={<PageSkeleton />}><Outlet /></Suspense></main>
       <footer className="ad-footer"><span>WorkAhead · Удирдлагын орон зай</span><span>Контент. Суралцахуй. Ахиц.</span></footer>
     </div>
     <dialog ref={drawerRef} className="ad-drawer" aria-label="Админ цэс" onClose={onDrawerClosed} onClick={(event) => { if (event.target === event.currentTarget) { const bounds = event.currentTarget.getBoundingClientRect(); if (event.clientX > bounds.right || event.clientY > bounds.bottom) closeDrawer(); } }}><div className="ad-drawer-heading">{brand()}<button type="button" className="ad-icon-button" onClick={closeDrawer} aria-label="Цэс хаах"><AdminIcon name="close" /></button></div>{navigation()}<div className="ad-sidebar-bottom">{identity()}</div></dialog>

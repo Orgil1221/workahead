@@ -6,36 +6,37 @@ import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
 import Landing from './pages/Landing.jsx';
-import AdminLayout from './components/AdminLayout.jsx';
+const AdminLayout = lazy(() => import('./components/AdminLayout.jsx'));
 import StudentLayout from './components/StudentLayout.jsx';
 import FestiveLayer from './components/FestiveLayer.jsx';
+import PageSkeleton from './components/PageSkeleton.jsx';
 
 // Admin pages
-import AdminDashboard from './pages/admin/Dashboard.jsx';
-import AdminCatalog from './pages/admin/Catalog.jsx';
-import AdminAcademicPrograms from './pages/admin/AcademicPrograms.jsx';
-import AdminQuestions from './pages/admin/Questions.jsx';
-import AdminImport from './pages/admin/Import.jsx';
-import AdminReports from './pages/admin/Reports.jsx';
-import AdminUsers from './pages/admin/Users.jsx';
-import AdminNotify from './pages/admin/Notify.jsx';
-import AdminSettings from './pages/admin/Settings.jsx';
+const AdminDashboard = lazy(() => import('./pages/admin/Dashboard.jsx'));
+const AdminCatalog = lazy(() => import('./pages/admin/Catalog.jsx'));
+const AdminAcademicPrograms = lazy(() => import('./pages/admin/AcademicPrograms.jsx'));
+const AdminQuestions = lazy(() => import('./pages/admin/Questions.jsx'));
+const AdminImport = lazy(() => import('./pages/admin/Import.jsx'));
+const AdminReports = lazy(() => import('./pages/admin/Reports.jsx'));
+const AdminUsers = lazy(() => import('./pages/admin/Users.jsx'));
+const AdminNotify = lazy(() => import('./pages/admin/Notify.jsx'));
+const AdminSettings = lazy(() => import('./pages/admin/Settings.jsx'));
 
 // Student pages
-import StudentHome from './pages/student/Home.jsx';
-import UniversityPage from './pages/student/University.jsx';
-import ProgramPage from './pages/student/Program.jsx';
-import ExamDetail from './pages/student/ExamDetail.jsx';
-import AttemptRunner from './pages/student/AttemptRunner.jsx';
-import Review from './pages/student/Review.jsx';
-import Profile from './pages/student/Profile.jsx';
-import StudentDashboard from './pages/student/Dashboard.jsx';
-import Bookmarks from './pages/student/Bookmarks.jsx';
-import History from './pages/student/History.jsx';
-import Notifications from './pages/student/Notifications.jsx';
-import Payment from './pages/student/Payment.jsx';
-import Terms from './pages/Terms.jsx';
-import Chat from './chat/Chat.jsx';
+const StudentHome = lazy(() => import('./pages/student/Home.jsx'));
+const UniversityPage = lazy(() => import('./pages/student/University.jsx'));
+const ProgramPage = lazy(() => import('./pages/student/Program.jsx'));
+const ExamDetail = lazy(() => import('./pages/student/ExamDetail.jsx'));
+const AttemptRunner = lazy(() => import('./pages/student/AttemptRunner.jsx'));
+const Review = lazy(() => import('./pages/student/Review.jsx'));
+const Profile = lazy(() => import('./pages/student/Profile.jsx'));
+const StudentDashboard = lazy(() => import('./pages/student/Dashboard.jsx'));
+const Bookmarks = lazy(() => import('./pages/student/Bookmarks.jsx'));
+const History = lazy(() => import('./pages/student/History.jsx'));
+const Notifications = lazy(() => import('./pages/student/Notifications.jsx'));
+const Payment = lazy(() => import('./pages/student/Payment.jsx'));
+const Terms = lazy(() => import('./pages/Terms.jsx'));
+const Chat = lazy(() => import('./chat/Chat.jsx'));
 
 const DashboardPreview = import.meta.env.DEV ? lazy(() => import('./pages/student/DashboardPreview.jsx')) : null;
 const ProfilePreview = import.meta.env.DEV ? lazy(() => import('./pages/student/ProfilePreview.jsx')) : null;
@@ -43,6 +44,7 @@ const PaymentPreview = import.meta.env.DEV ? lazy(() => import('./pages/student/
 const StudyPreview = import.meta.env.DEV ? lazy(() => import('./pages/student/StudyPreview.jsx')) : null;
 const HomePreview = import.meta.env.DEV ? lazy(() => import('./pages/student/HomePreview.jsx')) : null;
 const AdminPreview = import.meta.env.DEV ? lazy(() => import('./pages/admin/AdminPreview.jsx')) : null;
+const KeypadPreview = import.meta.env.DEV ? lazy(() => import('./pages/student/KeypadPreview.jsx')) : null;
 const ChatDemo = import.meta.env.DEV ? lazy(() => import('./chat/ChatDemo.jsx')) : null;
 
 function Guard({ children, admin }) {
@@ -147,20 +149,22 @@ function Footer() {
 
 export default function App() {
   const { pathname } = useLocation();
-  const isLocalPreview = import.meta.env.DEV && (['/preview/landing', '/preview/dashboard', '/preview/profile', '/preview/payment', '/preview/home'].includes(pathname) || ['/preview/study', '/preview/admin'].some((base) => pathname === base || pathname.startsWith(base + '/')));
+  const isLocalPreview = import.meta.env.DEV && (['/preview/landing', '/preview/dashboard', '/preview/profile', '/preview/payment', '/preview/home', '/preview/keypad'].includes(pathname) || ['/preview/study', '/preview/admin'].some((base) => pathname === base || pathname.startsWith(base + '/')));
   return (
     <>
       {!isLocalPreview && <WarmupBanner />}
       <FestiveLayer />
+      <Suspense fallback={<div className="page-skeleton-wrap"><PageSkeleton /></div>}>
       <Routes>
-        {ChatDemo && <Route path="/preview/chat" element={<Suspense fallback={<p role="status">Ачаалж байна…</p>}><ChatDemo /></Suspense>} />}
-        {AdminPreview && <Route path="/preview/admin/*" element={<Suspense fallback={<p role="status">Ачаалж байна…</p>}><AdminPreview /></Suspense>} />}
+        {KeypadPreview && <Route path="/preview/keypad" element={<KeypadPreview />} />}
+        {ChatDemo && <Route path="/preview/chat" element={<Suspense fallback={<PageSkeleton />}><ChatDemo /></Suspense>} />}
+        {AdminPreview && <Route path="/preview/admin/*" element={<Suspense fallback={<PageSkeleton />}><AdminPreview /></Suspense>} />}
         {import.meta.env.DEV && <Route path="/preview/landing" element={<Landing preview />} />}
-        {StudyPreview && <Route path="/preview/study/*" element={<Suspense fallback={<p role="status">Ачаалж байна…</p>}><StudyPreview /></Suspense>} />}
-        {HomePreview && <Route path="/preview/home" element={<Suspense fallback={<p role="status">Ачаалж байна…</p>}><HomePreview /></Suspense>} />}
-        {DashboardPreview && <Route path="/preview/dashboard" element={<Suspense fallback={<p role="status">Ачаалж байна…</p>}><DashboardPreview /></Suspense>} />}
-        {ProfilePreview && <Route path="/preview/profile" element={<Suspense fallback={<p role="status">Ачаалж байна…</p>}><ProfilePreview /></Suspense>} />}
-        {PaymentPreview && <Route path="/preview/payment" element={<Suspense fallback={<p role="status">Ачаалж байна…</p>}><PaymentPreview /></Suspense>} />}
+        {StudyPreview && <Route path="/preview/study/*" element={<Suspense fallback={<PageSkeleton />}><StudyPreview /></Suspense>} />}
+        {HomePreview && <Route path="/preview/home" element={<Suspense fallback={<PageSkeleton />}><HomePreview /></Suspense>} />}
+        {DashboardPreview && <Route path="/preview/dashboard" element={<Suspense fallback={<PageSkeleton />}><DashboardPreview /></Suspense>} />}
+        {ProfilePreview && <Route path="/preview/profile" element={<Suspense fallback={<PageSkeleton />}><ProfilePreview /></Suspense>} />}
+        {PaymentPreview && <Route path="/preview/payment" element={<Suspense fallback={<PageSkeleton />}><PaymentPreview /></Suspense>} />}
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
@@ -199,6 +203,7 @@ export default function App() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </>
   );
 }

@@ -1,3 +1,5 @@
+import { Suspense } from 'react';
+import PageSkeleton from './PageSkeleton.jsx';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import useNotifications from '../notifications/useNotifications.js';
@@ -24,7 +26,7 @@ export default function StudentLayout() {
   const unread = notificationState.unreadCount;
   useUsageTracking(user?.id, user?.role === 'STUDENT' && (pathname === '/student' || pathname.startsWith('/student/')));
 
-  if (pathname === '/student/chat') return <div className="student-chat-screen"><ChatInviteToast /><Outlet context={{ notificationState }} /></div>;
+  if (pathname === '/student/chat') return <div className="student-chat-screen"><ChatInviteToast /><Suspense fallback={<PageSkeleton />}><Outlet context={{ notificationState }} /></Suspense></div>;
 
   return (
     <div className="app-shell">
@@ -63,7 +65,7 @@ export default function StudentLayout() {
         />
         <main className={`content${pathname.startsWith('/student/dashboard') ? ' dashboard-content' : pathname === '/student/chat' ? ' chat-content' : pathname === '/student/profile' ? ' profile-content' : pathname === '/student/payment' ? ' payment-content' : /^\/student\/(?:(?:u|p|exam|attempt)\/|(?:review|history)$)/.test(pathname) ? ' study-content' : ''}`}>
           <div className="page-enter" key={location.pathname}>
-            <Outlet context={{ notificationState }} />
+            <Suspense fallback={<PageSkeleton />}><Outlet context={{ notificationState }} /></Suspense>
           </div>
         </main>
       </div>

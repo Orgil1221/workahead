@@ -63,10 +63,12 @@ export default function Bookmarks() {
 
 function BookmarkSolution({ qid }) {
   const [sol, setSol] = useState(null);
+  const [failed, setFailed] = useState('');
   useEffect(() => {
     // bookmark rows carry only summary fields — fetch full solution from admin-free endpoint
-    api(`/exams/solution/${qid}`).then(setSol).catch(() => {});
+    api(`/exams/solution/${qid}`).then(setSol).catch((error) => setFailed(error?.message || 'Бодолтыг ачаалж чадсангүй'));
   }, [qid]);
+  if (failed) return <p className="small muted">{failed}</p>;
   if (!sol) return <Spinner />;
   return (
     <>
