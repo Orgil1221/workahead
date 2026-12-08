@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import './MathKeypad.css';
 
 // Photomath маягийн томьёоны гар — MathLive <math-field>-д команд илгээдэг цэвэр
@@ -138,7 +139,7 @@ export default function MathKeypad({ fieldRef, onAbc, onClose, floating }) {
   };
   const insert = (latex) => {
     setPopover(null);
-    run(['insert', latex, { focus: true, scrollIntoView: true, selectionMode: 'placeholder' }]);
+    run(['insert', latex, { focus: true, scrollIntoView: true, selectionMode: latex.includes('#?') ? 'placeholder' : 'after' }]);
   };
 
   // ⌫ удаан дарахад давтан устгана
@@ -166,7 +167,7 @@ export default function MathKeypad({ fieldRef, onAbc, onClose, floating }) {
   const rows = CONTEXT[tab];
   const rootRect = popover && rootRef.current?.getBoundingClientRect();
 
-  return <div ref={rootRef} className={'mk' + (floating ? ' mk--floating' : '')} role="group" aria-label="Томьёоны гар">
+  const keypad = <div ref={rootRef} className={'mk' + (floating ? ' mk--floating' : '')} role="group" aria-label="Томьёоны гар">
     <div className="mk-actions">
       <button type="button" className="mk-act mk-act--abc" aria-label="Энгийн гар руу шилжих" title="Энгийн гар (abc)" onPointerDown={keep} onClick={onAbc}>abc</button>
       {action('Буцаах', <ActionIcon name="undo" />, () => run('undo'))}
@@ -203,4 +204,6 @@ export default function MathKeypad({ fieldRef, onAbc, onClose, floating }) {
         <button key={i} type="button" role="menuitem" className="mk-pop-key" aria-label={item.aria} onPointerDown={keep} onClick={() => insert(item.latex)}>{item.label}</button>)}
     </div>}
   </div>;
+  // Утсан дээр: transform-той эцэг элемент fixed байрлалыг эвдэхгүйн тулд body руу гаргана
+  return floating ? createPortal(keypad, document.body) : keypad;
 }
