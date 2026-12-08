@@ -151,7 +151,12 @@ router.get('/practice/wrong', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// AI grading — зөвхөн Задгай (open) асуултуудыг Gemini-ээр шалгана, TEST-ийг алгасна
+// AI grading — Задгай хариултуудыг Gemini-ээр зөв хариулт/шийдэлтэй харьцуулж үнэлнэ.
+// Шалгалт дуусгахаас өмнө дуудагдана; дууссан шалгалтад "дахин үнэлүүлэх" боломжтой
+// (тэр үед нийт оноог шинэчилнэ). Cloudflare-ийн 100с хязгаараас доогуур байлгахын
+// тулд 4 зэрэгцээ, нийт ~80с төсөвтэй.
+const AI_CONCURRENCY = 4;
+const AI_BUDGET_MS = 80000;
 router.post('/:id/ai-grade', async (req, res, next) => {
   try {
     const attempt = await prisma.testAttempt.findFirst({
@@ -159,8 +164,7 @@ router.post('/:id/ai-grade', async (req, res, next) => {
       include: { answers: true },
     });
     if (!attempt) return res.status(404).json({ error: 'Тест олдсонгүй' });
-    if (attempt.finishedAt) return res.status(400).json({ error: 'Тест аль хэдийн дууссан' });
-    if (!aiConfigured()) return res.json({ graded: 0, enabled: false });
+    if (!aiConfigured()) return res.json({ graded: 0, failed: 0, enabled: false });
 
     const exam = await prisma.exam.findUnique({ where: { id: attempt.examId }, select: { aiContext: true } });
     const subjectContext = exam?.aiContext || null;
@@ -174,49 +178,74 @@ router.post('/:id/ai-grade', async (req, res, next) => {
       },
     });
     const qMap = new Map(questions.map((q) => [q.id, q]));
+    const isTestAttempt = attempt.mode === 'TEST';
 
-    let graded = 0;
+    const jobs = [];
     for (const a of attempt.answers) {
       if (!a.givenAnswer?.trim()) continue;
       const q = qMap.get(a.questionId);
       if (!q) continue;
-      // аль хэдийн AUTO зөв болсон бол AI дахин шалгахгүй
-      if (a.gradedBy === 'AUTO' && a.isCorrect) continue;
-      // normalize таарсан бол AI шаардлагагүй
+      // TEST горимын сонголттой асуулт — оноо нь A/B/C/D-аар шууд шалгагдсан. Буруу бол
+      // AI зөвхөн тайлбар бичнэ (оноо өөрчлөхгүй).
+      if (isTestAttempt && (q.type === 'test' || hasChoiceSet(q.choices))) {
+        if (!a.isCorrect && !a.feedback && hasChoiceSet(q.choices)) jobs.push({ a, q, explainOnly: true });
+        continue;
+      }
+      // аль хэдийн шалгагдсан (AUTO зөв эсвэл AI) бол дахин шалгахгүй
+      if ((a.gradedBy === 'AUTO' && a.isCorrect) || a.gradedBy === 'AI') continue;
       const effectiveAnswer = q.answer || (hasChoiceSet(q.choices) && q.correctChoice
         ? (q.choices.find((c) => String(c.key).toUpperCase() === String(q.correctChoice).toUpperCase())?.text ?? null)
         : null);
-      if (normalizeAnswer(a.givenAnswer) === normalizeAnswer(effectiveAnswer) && effectiveAnswer) continue;
-      // тест горимд: хэрэглэгчийн сонголтыг A/B/C/D → tekst болгон хувиргана
-      let givenForAI = a.givenAnswer;
-      if (hasChoiceSet(q.choices)) {
-        const chosen = q.choices.find((c) => String(c.key).toUpperCase() === String(a.givenAnswer).trim().toUpperCase());
-        if (chosen) givenForAI = `${a.givenAnswer}. ${chosen.text}`;
-      }
-      const result = await gradeAnswer({
-        prompt: q.prompt,
-        modelSolution: q.modelSolution || q.explanation || null,
-        answer: effectiveAnswer,
-        points: q.points,
-        givenAnswer: givenForAI,
-        subjectContext,
-        choices: q.choices,
-        correctChoice: q.correctChoice,
-        explanation: q.modelSolution || null,
-      });
-      if (!result) continue;
-      await prisma.attemptAnswer.update({
-        where: { id: a.id },
-        data: {
-          pointsEarned: result.pointsEarned,
-          isCorrect: result.isCorrect,
-          feedback: result.feedback,
-          gradedBy: 'AI',
-        },
-      });
-      graded++;
+      if (effectiveAnswer && normalizeAnswer(a.givenAnswer) === normalizeAnswer(effectiveAnswer)) continue;
+      jobs.push({ a, q, effectiveAnswer });
     }
-    res.json({ graded, enabled: true });
+
+    const started = Date.now();
+    let graded = 0;
+    let failed = 0;
+    let cursor = 0;
+    async function worker() {
+      while (cursor < jobs.length) {
+        const { a, q, effectiveAnswer, explainOnly } = jobs[cursor++];
+        if (Date.now() - started > AI_BUDGET_MS) { failed++; continue; }
+        if (explainOnly) {
+          const shuffled = shuffleChoicesForAttempt(q.choices, q.correctChoice, attempt.id, q.id);
+          const chosen = shuffled.choices.find((c) => String(c.key).toUpperCase() === String(a.givenAnswer).trim().toUpperCase());
+          const result = await gradeAnswer({
+            prompt: q.prompt, modelSolution: q.modelSolution || null, points: q.points, subjectContext,
+            givenAnswer: chosen ? `${chosen.key}. ${chosen.text}` : a.givenAnswer,
+            choices: shuffled.choices, correctChoice: shuffled.correctChoice, explanation: q.modelSolution || null,
+          });
+          if (result?.feedback) await prisma.attemptAnswer.update({ where: { id: a.id }, data: { feedback: result.feedback } });
+          continue;
+        }
+        const result = await gradeAnswer({
+          prompt: q.prompt,
+          modelSolution: q.modelSolution || null,
+          answer: effectiveAnswer,
+          points: q.points,
+          givenAnswer: a.givenAnswer,
+          subjectContext,
+        });
+        if (!result) { failed++; continue; }
+        await prisma.attemptAnswer.update({
+          where: { id: a.id },
+          data: { pointsEarned: result.pointsEarned, isCorrect: result.isCorrect, feedback: result.feedback, gradedBy: 'AI' },
+        });
+        graded++;
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(AI_CONCURRENCY, jobs.length) }, worker));
+    if (failed) console.error(`[ai-grade] attempt ${attempt.id}: ${graded} graded, ${failed} failed of ${jobs.length}`);
+
+    // Дууссан шалгалтыг дахин үнэлүүлсэн бол нийт оноог шинэчилнэ
+    let score;
+    if (attempt.finishedAt && graded) {
+      const sum = await prisma.attemptAnswer.aggregate({ where: { attemptId: attempt.id }, _sum: { pointsEarned: true } });
+      score = sum._sum.pointsEarned ?? 0;
+      await prisma.testAttempt.update({ where: { id: attempt.id }, data: { score } });
+    }
+    res.json({ graded, failed, enabled: true, ...(score !== undefined ? { score } : {}) });
   } catch (e) { next(e); }
 });
 

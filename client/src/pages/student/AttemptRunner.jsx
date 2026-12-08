@@ -244,10 +244,11 @@ function ActiveAttempt({ attempt, questions }) {
       const saves = Object.entries(answersRef.current).map(([questionId, value]) => queueSave(questionId, value));
       const results = await Promise.allSettled(saves);
       if (results.some((result) => result.status === 'rejected')) throw new Error('SAVE_FAILED');
-      setStage('Бодолтын үнэлгээг хүлээж байна…');
+      setStage('AI таны хариултуудыг зөв хариулттай харьцуулж шалгаж байна… (30–60 секунд)');
       try {
         const grading = await request('/attempts/' + attempt.id + '/ai-grade', { method: 'POST' });
         if (!grading.enabled) setGradingNotice('AI үнэлгээ боломжгүй байсан тул одоогийн автомат үнэлгээг харуулж байна.');
+        else if (grading.failed) setGradingNotice(`${grading.failed} хариултыг AI үнэлж амжсангүй. Доорх товчоор дахин үнэлүүлнэ үү.`);
       } catch { setGradingNotice('AI үнэлгээ авахад алдаа гарсан. Одоогийн автомат үнэлгээг харуулж байна.'); }
       setStage('Дүнг нэгтгэж байна…');
       await request('/attempts/' + attempt.id + '/finish', { method: 'POST' });

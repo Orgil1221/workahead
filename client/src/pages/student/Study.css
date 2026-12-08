@@ -224,3 +224,11 @@
 .sl-page math-field::part(virtual-keyboard-toggle), .sl-page math-field::part(menu-toggle) { display: none; }
 .sl-keypad-spacer { height: 360px; }
 
+
+/* Үр дүн — оюутны задгай хариулт */
+.sl-given-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: .95rem/1.6 var(--font-body); color: var(--ink); }
+.sl-given-text.is-empty { color: var(--ink-faint); font-style: italic; }
+.sl-given-math .katex { white-space: normal; }
+.sl-regrade { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 16px 20px; margin: 14px 0; border-color: color-mix(in srgb, var(--blue-ink, #2b55c0) 30%, var(--rule)); }
+.sl-regrade strong { font-size: .92rem; }
+.sl-regrade p { margin: 4px 0 0; font-size: .84rem; color: var(--ink-soft); }
