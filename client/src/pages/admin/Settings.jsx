@@ -16,7 +16,7 @@ const themes = [
 
 export default function AdminSettings() {
   const { preview } = useAdmin();
-  return <><AdminHeading eyebrow="САЙТЫН УДИРДЛАГА" title="Тохиргоо" description="Landing хуудасны уур амьсгал, суралцах багцуудыг нэг дор удирд." /><LandingThemeEditor /><PlanEditor />{!preview && <BadgeSettings />}</>;
+  return <><AdminHeading eyebrow="САЙТЫН УДИРДЛАГА" title="Тохиргоо" description="Landing хуудасны уур амьсгал, суралцах багцуудыг нэг дор удирд." /><AiStatusPanel /><LandingThemeEditor /><PlanEditor />{!preview && <BadgeSettings />}</>;
 }
 function LandingThemeEditor() {
   const api = useAdminApi();
@@ -68,4 +68,49 @@ function PlanDialog({ plan, onClose, onSaved }) {
     finally { setBusy(false); }
   }
   return <AdminDialog title="Багц засах" onClose={onClose} busy={busy}><form onSubmit={save}><p className="ad-dialog-description">{plan.code} · Багцын одоогийн тохиргоо</p><fieldset className="ad-form-fields" disabled={busy}><label htmlFor="plan-title">Багцын нэр</label><input id="plan-title" required value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /><div className="field-inline"><div><label htmlFor="plan-price">Үнэ (₮)</label><input id="plan-price" required type="number" min="0" step="1" value={form.priceMnt} onChange={(event) => setForm({ ...form, priceMnt: event.target.value })} /></div><div><label htmlFor="plan-duration">Хугацаа (хоног)</label><input id="plan-duration" required type="number" min="1" max="365" step="1" value={form.durationDays} onChange={(event) => setForm({ ...form, durationDays: event.target.value })} /></div></div></fieldset>{error && <AdminError error={error} />}<div className="ad-dialog-actions"><button type="button" className="btn secondary" disabled={busy} onClick={onClose}>Цуцлах</button><button className="btn" disabled={busy}>{busy ? 'Хадгалж байна…' : 'Хадгалах'}</button></div></form></AdminDialog>;
+}
+
+// AI үнэлгээний оношилгоо — server нь Gemini руу model бүрт жижиг тест хүсэлт илгээнэ
+const AI_FIX_HINT = {
+  'Server-ийн байршлаас Gemini хандах боломжгүй (AI proxy тохируулна уу)': 'Render-ийн Сингапур бүсээс Gemini хаалттай. Render → Environment: AI_PROXY_URL = https://www.workahead.me/api/ai-proxy болон AI_PROXY_SECRET; Vercel → Settings → Environment Variables: ижил AI_PROXY_SECRET.',
+  'Vercel AI proxy-ийн тохиргооны алдаа': 'Vercel болон Render дээрх AI_PROXY_SECRET яг ижил (24+ тэмдэгт) эсэхийг шалгаад Vercel-ийг дахин deploy хийнэ.',
+  'API түлхүүр буруу байна': 'Render → Environment → GEMINI_API_KEY-г aistudio.google.com/apikey-с авсан шинэ түлхүүрээр солиод Save хийнэ.',
+  'Түлхүүрт эрх алга (API идэвхгүй эсвэл билинг шаардлагатай)': 'Google AI Studio дээр Gemini API идэвхтэй эсэх, төсөл билингтэй эсэхийг шалгана.',
+  'Квот дууссан / хэт олон хүсэлт': 'Үнэгүй квот дууссан. Хэдэн минут/маргааш хүлээх эсвэл AI Studio дээр билинг идэвхжүүлнэ.',
+  'Энэ model олдсонгүй': 'Render → Environment → GEMINI_MODEL-г ажиллаж буй model-оор (жишээ нь gemini-2.5-flash) солино.',
+};
+function AiStatusPanel() {
+  const api = useAdminApi();
+  const [state, setState] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  async function check() {
+    setBusy(true); setError(null);
+    try { setState(await api('/admin/settings/ai-status')); } catch (err) { setError(err); }
+    finally { setBusy(false); }
+  }
+  const failedReasons = [...new Set((state?.models || []).filter((m) => !m.ok).map((m) => m.reason))];
+  return <section className="ad-panel ad-settings-panel">
+    <div className="ad-panel-heading"><div><p className="ad-eyebrow">AI ҮНЭЛГЭЭ</p><h2>Gemini холболт шалгах</h2></div><AdminIcon name="settings" /></div>
+    <p className="ad-panel-description">Задгай хариултыг AI үнэлж чадахгүй байвал энд дарж шалтгааныг харна. Server нь model бүр рүү жижиг тест хүсэлт илгээнэ.</p>
+    <div className="ad-settings-save" style={{ marginTop: 0 }}>
+      <p>{!state ? <span>Шалгаагүй байна</span>
+        : !state.configured ? <span className="ad-unsaved">GEMINI_API_KEY тохируулаагүй байна</span>
+        : state.working ? <span>Ажиллаж байна: <strong>{state.working}</strong></span>
+        : <span className="ad-unsaved">Аль ч model ажилласангүй</span>}
+        {state?.configured && <small>Render дээрх GEMINI_MODEL: {state.configuredModel || '(хоосон)'} · холболт: {state.via === 'proxy' ? 'Vercel proxy (АНУ)' : 'шууд (Render)'}</small>}</p>
+      <button className="btn" disabled={busy} onClick={check}>{busy ? 'Шалгаж байна…' : 'AI шалгах'}<AdminIcon name="check" size={17} /></button>
+    </div>
+    {error && <AdminError error={error} />}
+    {state && !state.configured && <p className="ad-panel-description" style={{ marginTop: 12 }}>Render → work-ahead-api → Environment хэсэгт <code>GEMINI_API_KEY</code> нэмээд (aistudio.google.com/apikey) Save хийнэ. Server автоматаар дахин асна.</p>}
+    {state?.models?.length > 0 && <div style={{ display: 'grid', gap: 8, marginTop: 14 }}>
+      {state.models.map((m) => <div key={m.model} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: '2px 12px', padding: '10px 14px', border: '1px solid var(--rule)', borderRadius: 12 }}>
+        <strong className="mono" style={{ fontSize: '.82rem', overflowWrap: 'anywhere' }}>{m.model}</strong>
+        <span className={'badge ' + (m.ok ? 'ok' : '')} style={!m.ok ? { color: 'var(--accent)' } : undefined}>{m.ok ? 'Ажиллаж байна' : (m.status || 'алдаа')}</span>
+        {!m.ok && <small style={{ gridColumn: '1 / -1', color: 'var(--ink-soft)', overflowWrap: 'anywhere' }}><strong>{m.reason}</strong>{m.message ? ' — ' + m.message : ''}</small>}
+        <small style={{ gridColumn: '1 / -1', color: 'var(--ink-faint)' }}>{m.ms} мс</small>
+      </div>)}
+    </div>}
+    {state?.configured && !state.working && failedReasons.map((reason) => AI_FIX_HINT[reason] && <p key={reason} className="ad-panel-description" style={{ marginTop: 10 }}>👉 {AI_FIX_HINT[reason]}</p>)}
+  </section>;
 }

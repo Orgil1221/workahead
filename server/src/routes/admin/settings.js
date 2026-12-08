@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import prisma from '../../db.js';
 import { requireAuth, requireAdmin } from '../../middleware/auth.js';
+import { diagnoseGemini } from '../../services/gemini.js';
 
 const router = Router();
 router.use(requireAuth, requireAdmin);
@@ -29,6 +30,11 @@ router.put('/landing-theme', async (req, res, next) => {
     });
     res.json({ landingTheme: row.value });
   } catch (e) { next(e); }
+});
+
+// AI үнэлгээний оношилгоо — Gemini руу model бүрт жижиг тест хүсэлт илгээнэ (түлхүүр буцаахгүй)
+router.get('/ai-status', async (_req, res, next) => {
+  try { res.json(await diagnoseGemini()); } catch (e) { next(e); }
 });
 
 export default router;

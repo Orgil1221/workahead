@@ -154,8 +154,8 @@ router.get('/practice/wrong', async (req, res, next) => {
 // AI grading — Задгай хариултуудыг Gemini-ээр зөв хариулт/шийдэлтэй харьцуулж үнэлнэ.
 // Шалгалт дуусгахаас өмнө дуудагдана; дууссан шалгалтад "дахин үнэлүүлэх" боломжтой
 // (тэр үед нийт оноог шинэчилнэ). Cloudflare-ийн 100с хязгаараас доогуур байлгахын
-// тулд 4 зэрэгцээ, нийт ~80с төсөвтэй.
-const AI_CONCURRENCY = 4;
+// тулд 3 зэрэгцээ, нийт ~80с төсөвтэй.
+const AI_CONCURRENCY = 3; // үнэгүй квотын минутын хязгаарт багтаана
 const AI_BUDGET_MS = 80000;
 router.post('/:id/ai-grade', async (req, res, next) => {
   try {
@@ -316,7 +316,7 @@ router.get('/history/list', async (req, res, next) => {
     const attempts = await prisma.testAttempt.findMany({
       where: { userId: req.user.id, finishedAt: { not: null } },
       orderBy: { finishedAt: 'desc' },
-      include: { exam: { select: { title: true, year: true, variant: true } } },
+      include: { exam: { select: { title: true, year: true, variant: true, programId: true } } },
     });
     res.json({ attempts });
   } catch (e) { next(e); }

@@ -1,7 +1,30 @@
 ﻿const KEY = process.env.GEMINI_API_KEY;
 // Эхнийх нь env-ээс; ажиллахгүй (404/хуучирсан) бол дараагийн model руу автоматаар шилжинэ.
-const MODELS = [...new Set([process.env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'].filter(Boolean))];
+// 2.5/2.0 flash хуучирсан (Google: "no longer available") — Google-ийн санал болгосон шинэ model-ууд.
+const MODELS = [...new Set([process.env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest'].filter(Boolean))];
 const endpoint = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+// Render (Сингапур)-ийн IP-ээс Gemini "User location is not supported" гэдэг тул Vercel (АНУ)
+// дээрх client/api/ai-proxy.js-ээр дамжуулна. Хоёулаа тохируулсан үед л proxy ашиглана.
+const PROXY_URL = process.env.AI_PROXY_URL;
+const PROXY_SECRET = process.env.AI_PROXY_SECRET;
+const viaProxy = () => Boolean(PROXY_URL && PROXY_SECRET);
+
+function postGenerate(model, payload, timeoutMs) {
+  if (viaProxy()) {
+    return fetch(PROXY_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': KEY, 'x-ai-proxy-secret': PROXY_SECRET },
+      body: JSON.stringify({ model, payload }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  }
+  return fetch(endpoint(model), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': KEY },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+}
 const CALL_TIMEOUT_MS = 30000;
 let workingModel = null; // анх амжилттай ажилласан model-ийг санана
 
@@ -22,12 +45,7 @@ function logFailure(model, status, body) {
 async function callModel(model, payload) {
   let res;
   try {
-    res = await fetch(endpoint(model), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': KEY },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
-    });
+    res = await postGenerate(model, payload, CALL_TIMEOUT_MS);
   } catch (error) {
     console.error(`[ai-grade] Gemini ${model} request error: ${error.name === 'TimeoutError' ? 'timeout' : error.message}`);
     return { retry: true };
@@ -35,8 +53,15 @@ async function callModel(model, payload) {
   if (!res.ok) {
     const body = await res.text().catch(() => '');
     logFailure(model, res.status, body);
+    if (/AI proxy:/.test(body) && res.status !== 502) return null; // proxy-ийн тохиргооны алдаа — бусад model ч адил унана
+    if (/location is not supported/i.test(body)) return null; // бүх model адил — AI_PROXY_URL тохируулах хэрэгтэй
     if (res.status === 404 || (res.status === 400 && /model|not found|not supported/i.test(body))) return { retryNextModel: true };
-    if (res.status === 429 || res.status >= 500) return { retry: true };
+    if (res.status === 429 || res.status >= 500) {
+      // Google RetryInfo: "retryDelay": "23s" — богино бол хүлээгээд дахин, урт бол дараагийн model
+      const delay = Number((body.match(/"retryDelay":\s*"(\d+(?:\.\d+)?)s"/) || [])[1] || 0);
+      if (res.status === 429 && delay > 12) return { retryNextModel: true };
+      return { retry: true, delayMs: delay ? delay * 1000 : 0 };
+    }
     return null;
   }
   const data = await res.json();
@@ -99,7 +124,7 @@ export async function gradeAnswer({ prompt, modelSolution, answer, points, given
       const result = await callModel(model, payload);
       if (!result) return null;
       if (result.retryNextModel) break;
-      if (result.retry) { await sleep(1200 * (attempt + 1)); continue; }
+      if (result.retry) { await sleep(result.delayMs || 1200 * (attempt + 1)); continue; }
       try {
         const parsed = parseJson(result.text);
         if (!parsed) throw new Error('no json');
@@ -120,4 +145,36 @@ export async function gradeAnswer({ prompt, modelSolution, answer, points, given
     }
   }
   return null;
+}
+
+// Админ оношилгоо: model бүрт жижиг тест хүсэлт илгээж, үр дүнг ангилна. Түлхүүрийг буцаахгүй.
+function classify(status, message) {
+  if (status === 0) return 'Сүлжээний алдаа эсвэл timeout';
+  if (/AI proxy:/.test(message)) return 'Vercel AI proxy-ийн тохиргооны алдаа';
+  if (/location is not supported/i.test(message)) return 'Server-ийн байршлаас Gemini хандах боломжгүй (AI proxy тохируулна уу)';
+  if (status === 400 && /api key/i.test(message)) return 'API түлхүүр буруу байна';
+  if (status === 401 || status === 403) return 'Түлхүүрт эрх алга (API идэвхгүй эсвэл билинг шаардлагатай)';
+  if (status === 404 || /not found|not supported/i.test(message)) return 'Энэ model олдсонгүй';
+  if (status === 429) return 'Квот дууссан / хэт олон хүсэлт';
+  if (status >= 500) return 'Google талын түр алдаа';
+  return 'Тодорхойгүй алдаа';
+}
+export async function diagnoseGemini() {
+  if (!KEY) return { configured: false, models: [] };
+  const models = [];
+  for (const model of MODELS) {
+    const started = Date.now();
+    try {
+      const res = await postGenerate(model, { contents: [{ role: 'user', parts: [{ text: 'Reply with exactly this JSON: {"ok":true}' }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } }, 20000);
+      const body = await res.text();
+      let message = '';
+      try { message = JSON.parse(body)?.error?.message || ''; } catch {}
+      models.push(res.ok
+        ? { model, ok: true, status: res.status, ms: Date.now() - started }
+        : { model, ok: false, status: res.status, reason: classify(res.status, message), message: message.slice(0, 240), ms: Date.now() - started });
+    } catch (error) {
+      models.push({ model, ok: false, status: 0, reason: classify(0, ''), message: error.name === 'TimeoutError' ? 'timeout (20с)' : String(error.message).slice(0, 160), ms: Date.now() - started });
+    }
+  }
+  return { configured: true, via: viaProxy() ? 'proxy' : 'direct', configuredModel: process.env.GEMINI_MODEL || null, working: models.find((m) => m.ok)?.model || null, models };
 }
