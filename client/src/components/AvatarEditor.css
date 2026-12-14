@@ -1,0 +1,64 @@
+.av-dialog {
+  --av-accent: var(--pf-accent, var(--accent));
+  width: min(400px, calc(100% - 28px));
+  max-height: calc(100dvh - 28px);
+  overflow-y: auto;
+  padding: 22px;
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 24px 80px rgb(0 0 0 / .22);
+}
+.av-dialog::backdrop { background: rgb(20 16 12 / .46); }
+.av-dialog p { margin: 0; }
+.av-dialog :is(button, input, [tabindex]):focus-visible { outline: 3px solid var(--blue-ink); outline-offset: 3px; }
+
+.av-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.av-head h2 { margin: 0; font: 600 1.15rem var(--font-head); }
+.av-close { display: grid; place-items: center; width: 44px; height: 44px; margin: -10px -10px -10px 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink-soft); font-size: 1.6rem; line-height: 1; cursor: pointer; }
+.av-close:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+
+.av-start { display: grid; justify-items: center; gap: 14px; text-align: center; }
+.av-start > p { max-width: 30ch; color: var(--ink-soft); font-size: .9rem; line-height: 1.5; }
+.av-current { display: grid; place-items: center; width: 112px; height: 112px; border-radius: 50%; background: color-mix(in srgb, var(--av-accent) 12%, var(--paper)); color: var(--av-accent); font: 600 44px var(--font-head); }
+
+.av-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; }
+.av-primary, .av-secondary, .av-danger { flex: 1 1 140px; min-height: 44px; padding: 11px 16px; border: 1px solid transparent; border-radius: 10px; font: inherit; font-size: .86rem; font-weight: 600; cursor: pointer; transition: background-color .15s ease, opacity .15s ease; }
+.av-primary { background: var(--av-accent); color: #fffaf2; }
+.av-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--av-accent) 85%, #000); }
+.av-secondary { border-color: var(--rule); background: transparent; color: var(--ink-soft); }
+.av-secondary:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.av-danger { background: var(--accent); color: #fff; }
+:is(.av-primary, .av-secondary, .av-danger):disabled { opacity: .55; cursor: default; }
+/* Харанхуй горимд accent цайвар тул бараан бичиг (цагаан бичиг 2.3:1 — AA хангахгүй) */
+[data-theme="dark"] :is(.av-primary, .av-danger) { color: #1c1814; }
+
+.av-confirm { display: grid; gap: 10px; width: 100%; padding: 14px; border: 1px solid color-mix(in srgb, var(--warn) 35%, var(--rule)); border-radius: 12px; background: color-mix(in srgb, var(--warn) 7%, var(--paper)); font-size: .86rem; }
+
+.av-crop { display: grid; gap: 14px; }
+.av-viewport { position: relative; width: min(300px, 100%); aspect-ratio: 1; justify-self: center; overflow: hidden; border-radius: 16px; background: #111; cursor: grab; touch-action: none; user-select: none; }
+.av-viewport:active { cursor: grabbing; }
+.av-viewport img { position: absolute; top: 50%; left: 50%; max-width: none; transform-origin: center; pointer-events: none; will-change: transform; }
+/* Дугуй хүрээ — чат дээр яг ингэж харагдана */
+.av-mask { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgb(0 0 0 / .5); outline: 2px solid rgb(255 255 255 / .85); outline-offset: -2px; pointer-events: none; }
+
+.av-zoom { display: flex; align-items: center; gap: 12px; color: var(--ink-soft); font-size: 1.1rem; }
+.av-zoom input { flex: 1; min-height: 44px; accent-color: var(--av-accent); }
+.av-hint { color: var(--ink-faint); font-size: .8rem; text-align: center; }
+
+.av-error { margin-top: 14px !important; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--warn) 10%, var(--paper)); color: var(--warn); font-size: .85rem; }
+.av-note { margin-top: 16px !important; color: var(--ink-faint); font-size: .76rem; text-align: center; line-height: 1.45; }
+
+/* Профайлын зураг дээр дарж солих */
+.pf-avatar-button { position: relative; flex-shrink: 0; padding: 0; border: 0; border-radius: 26px; background: none; color: inherit; cursor: pointer; }
+.pf-avatar-button .pf-avatar { transition: filter .15s ease; }
+.pf-avatar-button:hover .pf-avatar { filter: brightness(.94); }
+.pf-avatar-button .pf-avatar > span { pointer-events: none; }
+
+@media (max-width: 640px) {
+  .pf-avatar-button { border-radius: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .av-primary, .av-secondary, .av-danger, .pf-avatar-button .pf-avatar { transition: none; }
+}

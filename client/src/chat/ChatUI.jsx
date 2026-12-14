@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import PersonAvatar from '../components/PersonAvatar.jsx';
 import './Chat.css';
 
 export function ChatIcon({ name, size = 20 }) {
@@ -30,7 +31,7 @@ export function ChatIcon({ name, size = 20 }) {
 }
 
 export function Avatar({ person, small = false }) {
-  return <span className={'ch-avatar' + (small ? ' ch-avatar--small' : '') + (person?.role === 'ADMIN' ? ' ch-avatar--admin' : '')} aria-hidden="true">{person?.name?.trim().slice(0, 1) || '?'}</span>;
+  return <PersonAvatar person={person} className={'ch-avatar' + (small ? ' ch-avatar--small' : '') + (person?.role === 'ADMIN' ? ' ch-avatar--admin' : '')} />;
 }
 
 export function PersonName({ person, fallback = 'Chat' }) {

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import AvatarEditor from '../../components/AvatarEditor.jsx';
+import PersonAvatar from '../../components/PersonAvatar.jsx';
 import './Profile.css';
 
 const PHONE = '+976 66336691';
@@ -20,6 +22,7 @@ const iconPaths = {
   card: 'M3 5h18v14H3zM3 10h18M7 15h3',
   help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm-3-12a3 3 0 1 1 5 2c-2 1-2 2-2 3m0 3h.01',
   logout: 'M9 3H4v18h5M10 12h11m-4-4 4 4-4 4',
+  camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7',
 };
 
 function Icon({ name, size = 20, className = '' }) {
@@ -163,6 +166,7 @@ function PasswordForm({ onChangePassword, onClose }) {
 export default function ProfileView({ user, plans, plansError = false, onRetryPlans, loadPrograms, onSaveProfile, onChangePassword, onLogout, paymentPath = '/student/payment', chatSettings }) {
   const [editing, setEditing] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [editingAvatar, setEditingAvatar] = useState(false);
   const [aurora, setAurora] = useState(() => {
     try {
       const saved = localStorage.getItem('aurora');
@@ -184,7 +188,10 @@ export default function ProfileView({ user, plans, plansError = false, onRetryPl
       <header className="pf-heading"><div><p className="pf-eyebrow"><span />ТАНЫ СУРАЛЦАХ ОРОН ЗАЙ</p><h1>Миний <em>профайл.</em></h1><p className="pf-subtitle">Таны мэдээлэл. Таны сонголт. Таны хэмнэл.</p></div><span className="pf-heading-mark" aria-hidden="true"><Icon name="user" size={27} /></span></header>
 
       <section className="pf-identity" aria-label="Хэрэглэгчийн бүртгэл">
-        <div className="pf-avatar" aria-hidden="true">{initial}<span><Icon name="school" size={15} /></span></div>
+        <button type="button" className="pf-avatar-button" onClick={() => setEditingAvatar(true)} aria-label={user.avatarAt ? 'Профайл зураг солих' : 'Профайл зураг нэмэх'} title={user.avatarAt ? 'Зураг солих' : 'Зураг нэмэх'}>
+          <PersonAvatar person={user} className="pf-avatar" initial={initial}><span><Icon name="camera" size={14} /></span></PersonAvatar>
+        </button>
+        {editingAvatar && <AvatarEditor user={user} onClose={() => setEditingAvatar(false)} />}
         <div className="pf-identity-info">
           <span className="pf-eyebrow">СУРАЛЦАГЧ</span>
           <h2>{user.name || 'Таны нэр'}</h2>

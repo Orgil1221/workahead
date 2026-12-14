@@ -246,3 +246,16 @@
   .ch-dialog { padding: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .ch-typing-dots i { animation: none; } }
+
+/* Профайл зураг: мэдээлэх, админы удирдлага */
+.ch-link-button { display: block; margin: 16px auto 0; min-height: 44px; padding: 8px 12px; border: 0; background: transparent; color: var(--ink-faint); font: inherit; font-size: .74rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ch-link-button:hover { color: var(--ink-soft); }
+.ch-avatar-report { margin-top: 12px; }
+.ch-avatar-report .ch-report-label { margin: 0 0 10px; }
+.ch-avatar-report .ch-error { margin: 10px 0 0; }
+.ch-avatar-report-sent { margin: 16px 0 0; color: var(--ink-soft); font-size: .76rem; text-align: center; }
+.ch-avatar-admin .ch-subtle { margin: 0 0 10px; }
+.ch-avatar-reports { margin-bottom: 22px; }
+.ch-avatar-reports-title { margin: 0; font-size: .8rem; font-weight: 700; }
+.ch-avatar-report-who { display: flex; align-items: center; gap: 10px; }
+.ch-avatar-report-card > p { margin: 10px 0 6px; overflow-wrap: anywhere; }

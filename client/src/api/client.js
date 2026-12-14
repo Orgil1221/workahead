@@ -1,4 +1,5 @@
 const BASE = '/api';
+export const API_BASE = BASE;
 let csrfToken = null;
 let csrfPending = null;
 

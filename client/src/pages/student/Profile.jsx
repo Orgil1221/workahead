@@ -29,6 +29,17 @@ export default function Profile() {
     return () => { alive = false; };
   }, [retry]);
 
+  // Хэрэглэгчийн мэдээлэл нэвтрэх үеийн localStorage-оос ирдэг — өөр төхөөрөмжөөс сольсон эсвэл
+  // админ устгасан профайл зургийг энд шинэчилнэ.
+  useEffect(() => {
+    let alive = true;
+    api('/auth/me').then((response) => {
+      const fresh = response.user?.avatarAt ?? null;
+      if (alive && response.user?.id === user?.id && fresh !== (user?.avatarAt ?? null)) updateUser({ ...user, avatarAt: fresh });
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [user?.id]);
+
   async function saveProfile(body) {
     const response = await api('/auth/profile', { method: 'PUT', body });
     updateUser(response.user);

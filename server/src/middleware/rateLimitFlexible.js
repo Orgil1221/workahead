@@ -24,6 +24,7 @@ const limiters = {
   chatTyping: createLimiter({ points: 40, duration: 60, keyPrefix: 'rl_chat_typing' }),
   chatInvite: createLimiter({ points: 10, duration: 60 * 60, keyPrefix: 'rl_chat_invite' }),
   chatReport: createLimiter({ points: 10, duration: 60 * 60, keyPrefix: 'rl_chat_report' }),
+  avatarUpload: createLimiter({ points: 10, duration: 24 * 60 * 60, keyPrefix: 'rl_avatar_upload' }), // өдөрт 10 удаа
   usage: createLimiter({ points: 20, duration: 60, keyPrefix: 'rl_usage' }),
   auth: createLimiter({ points: 20, duration: 10 * 60, keyPrefix: 'rl_auth' }), // 20 per 10 min per IP (был 5/15мин — 727с түгжээ суллах)
   loginAccount: createLimiter({ points: 10, duration: 15 * 60, keyPrefix: 'rl_login_account' }),

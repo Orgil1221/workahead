@@ -19,7 +19,7 @@ router.get('/', async (req, res, next) => {
       ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: {
-        id: true, email: true, name: true, role: true, isActive: true, createdAt: true,
+        id: true, email: true, name: true, role: true, isActive: true, createdAt: true, avatarAt: true,
         program: { select: { id: true, name: true, school: true } },
         academicProgramId: true,
         academicProgram: { select: { id: true, university: true, school: true, name: true } },

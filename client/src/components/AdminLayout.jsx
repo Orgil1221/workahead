@@ -3,6 +3,7 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
+import PersonAvatar from './PersonAvatar.jsx';
 import FestiveToggle from './FestiveToggle.jsx';
 import { useAdmin, useAdminUser } from '../pages/admin/AdminContext.jsx';
 import { AdminIcon } from '../pages/admin/AdminUI.jsx';
@@ -59,7 +60,7 @@ export default function AdminLayout() {
     return <Link className="ad-brand" to={base}>Work<span>·</span>Ahead<small>УДИРДЛАГЫН СИСТЕМ</small></Link>;
   }
   function identity() {
-    return <div className="ad-identity"><span className="ad-avatar">{(user?.name || 'Админ').slice(0, 1)}</span><div><strong>{user?.name || 'Админ'}</strong><span>{preview ? 'Туршилтын бүртгэл' : 'Администратор'}</span></div>{preview ? <Link to="/" className="ad-icon-button" aria-label="Preview-ээс гарах"><AdminIcon name="logout" size={18} /></Link> : <button type="button" className="ad-icon-button" aria-label="Бүртгэлээс гарах" onClick={() => { logout(); navigate('/login'); }}><AdminIcon name="logout" size={18} /></button>}</div>;
+    return <div className="ad-identity"><PersonAvatar person={user} className="ad-avatar" initial={(user?.name || 'Админ').slice(0, 1)} /><div><strong>{user?.name || 'Админ'}</strong><span>{preview ? 'Туршилтын бүртгэл' : 'Администратор'}</span></div>{preview ? <Link to="/" className="ad-icon-button" aria-label="Preview-ээс гарах"><AdminIcon name="logout" size={18} /></Link> : <button type="button" className="ad-icon-button" aria-label="Бүртгэлээс гарах" onClick={() => { logout(); navigate('/login'); }}><AdminIcon name="logout" size={18} /></button>}</div>;
   }
   const section = current.path.slice(1) || 'dashboard';
   return <div className="admin-shell">

@@ -54,7 +54,7 @@ export async function chatPeople(ids) {
   if (!unique.length) return new Map();
   const [users, totals] = await Promise.all([
     prisma.user.findMany({ where: { id: { in: unique } }, select: {
-      id: true, name: true, role: true, academicProgram: { select: { school: true } },
+      id: true, name: true, role: true, avatarAt: true, academicProgram: { select: { school: true } },
       program: { select: { school: true } }, chatProfile: true,
       payments: { where: { status: 'PAID', OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] }, select: { id: true }, take: 1 },
     } }), metrics(),
@@ -72,7 +72,7 @@ export async function chatPeople(ids) {
     if (user.role !== 'ADMIN') badges.push({ id: 'school', label: school || 'Суралцагч', symbol: '◇', color: 'school' });
     if (user.payments.length) badges.push({ id: 'plan', label: 'Багц', symbol: '✧', color: 'plan' });
     if (selected) badges.push({ ...selected, color: profile.badgeColor || 'orange' });
-    return [user.id, { id: user.id, name: user.name, role: user.role, school, premium: Boolean(user.payments.length), badges, timeoutUntil: profile.timeoutUntil && profile.timeoutUntil > new Date() ? profile.timeoutUntil : null,
+    return [user.id, { id: user.id, name: user.name, role: user.role, avatarAt: user.avatarAt, school, premium: Boolean(user.payments.length), badges, timeoutUntil: profile.timeoutUntil && profile.timeoutUntil > new Date() ? profile.timeoutUntil : null,
       earned, stats: { count: stats.count, streak: stats.streak, best: Number(stats.best), rank: stats.rank },
       settings: { selectedBadge: selected?.id || null, badgeColor: profile.badgeColor || 'orange', allowInvites: profile.allowInvites ?? true, muted: profile.muted ?? false } }];
   }));
@@ -80,6 +80,6 @@ export async function chatPeople(ids) {
 
 export function publicPerson(person) {
   if (!person) return { id: '', name: 'Устсан бүртгэл', badges: [] };
-  const { id, name, role, school, premium, badges, timeoutUntil } = person;
-  return { id, name, role, school, premium, badges, timeoutUntil };
+  const { id, name, role, avatarAt, school, premium, badges, timeoutUntil } = person;
+  return { id, name, role, avatarAt: avatarAt || null, school, premium, badges, timeoutUntil };
 }

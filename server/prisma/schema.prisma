@@ -188,6 +188,7 @@ model User {
   academicProgramId   String?
   isVerified          Boolean   @default(false)
   isActive            Boolean   @default(true)
+  avatarAt            DateTime? // профайл зураг сүүлд солигдсон хугацаа — зургийн URL-ийн хувилбар
   adminMfaVerifiedAt  DateTime?
   verifyOtp           String?
   verifyOtpHash       String?
@@ -218,6 +219,9 @@ model User {
   chatSaved ChatSavedMessage[]
   chatHearts ChatHeart[]
   chatReports ChatReport[]
+  avatar UserAvatar?
+  avatarReportsMade AvatarReport[] @relation("AvatarReporter")
+  avatarReportsReceived AvatarReport[] @relation("AvatarReported")
 
   @@index([role])
 }
@@ -432,6 +436,7 @@ model ChatProfile {
   allowInvites Boolean @default(true)
   muted Boolean @default(false)
   timeoutUntil DateTime?
+  avatarLocked Boolean @default(false) // админ профайл зураг оруулахыг хаасан
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
@@ -537,5 +542,28 @@ model ChatReport {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   message ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
   @@unique([userId, messageId])
+  @@index([resolved, createdAt])
+}
+
+// Профайл зураг: 256×256 WebP (~10–30KB), server дээр дахин кодлогдсон (EXIF/GPS устсан).
+// User-ээс тусад нь хадгална — хэрэглэгч ачаалах бүрт зургийн байт дагаж ирэхгүй.
+model UserAvatar {
+  userId    String   @id
+  data      Bytes
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AvatarReport {
+  id         String   @id @default(cuid())
+  reporterId String
+  targetId   String
+  reason     String
+  resolved   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  reporter   User     @relation("AvatarReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  target     User     @relation("AvatarReported", fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@unique([reporterId, targetId])
   @@index([resolved, createdAt])
 }

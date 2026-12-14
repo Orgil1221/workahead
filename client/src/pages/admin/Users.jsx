@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAdminApi, useAdminUser } from './AdminContext.jsx';
 import { AdminDialog, AdminHeading, AdminIcon, AdminEmpty, AdminError } from './AdminUI.jsx';
 import Spinner from '../../components/Spinner.jsx';
+import PersonAvatar from '../../components/PersonAvatar.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 
 export default function AdminUsers() {
@@ -97,7 +98,7 @@ export default function AdminUsers() {
             const daysLeft = sub?.expiresAt ? Math.max(0, Math.ceil((new Date(sub.expiresAt) - new Date()) / 86400000)) : null;
             return (
               <div key={u.id} className="row-link ad-user-row">
-                <div className="ad-user-info"><span className="ad-avatar">{u.name.slice(0, 1)}</span><div>
+                <div className="ad-user-info"><PersonAvatar person={u} className="ad-avatar" /><div>
                   <strong>{u.name}</strong>{u.id === me?.id && <span className="badge blue" style={{ marginLeft: 6 }}>ТА</span>}{!u.isActive && <span className="badge" style={{ marginLeft: 6 }}>Идэвхгүй</span>}
                   {sub ? (
                     <span className={`badge ${sub.isGift ? 'blue' : 'ok'}`} style={{ marginLeft: 6 }}>
