@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import OtpInput from '../components/OtpInput.jsx';
+import AuthGlass from '../components/AuthGlass.jsx';
 
 export default function Register() {
   const [form, setForm] = useState({ name: '', email: '', password: '', programId: '', school: '', customProgram: '' });
@@ -99,6 +100,7 @@ export default function Register() {
   if (step === 'otp' && pending) {
     return (
       <div className="auth-wrap">
+        <AuthGlass />
         <div className="auth-card">
           <div className="auth-logo">Work<span>·</span>Ahead</div>
           <p className="muted" style={{ textAlign: 'center' }}>Имэйл баталгаажуулах</p>
@@ -126,6 +128,7 @@ export default function Register() {
 
   return (
     <div className="auth-wrap">
+      <AuthGlass />
       <div className="auth-card">
         <div className="auth-logo">Work<span>·</span>Ahead</div>
         <p className="muted" style={{ textAlign: 'center' }}>Оюутны бүртгэл</p>

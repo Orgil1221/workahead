@@ -1,0 +1,138 @@
+/* Liquid glass over the landing's daylight for the auth pages (login, register, password reset).
+   The original layout stays; the room is always dark, like the landing, so the sunlight reads. The
+   app's dark tokens are scoped to .auth-wrap, leaving the rest of the app on the user's theme. */
+html[data-page="auth"], html[data-page="auth"] body { background: #050609; }
+html[data-page="auth"] body::before, html[data-page="auth"] body::after { display: none; }
+
+.auth-wrap {
+  --paper: #18150f;
+  --paper-raised: #232019;
+  --ink: #f2ede0;
+  --ink-soft: #d0c8b6;
+  --ink-faint: #b8ad99;
+  --rule: #3d3830;
+  --accent: #ff7a62;
+  --accent-ink: #ff9a8a;
+  --blue-ink: #a8c4ff;
+  --ok: #7dd49a;
+  --warn: #ffcc66;
+  position: relative;
+  isolation: isolate;
+  color: var(--ink);
+  color-scheme: dark;
+}
+.auth-wrap .muted { color: var(--ink-soft); opacity: 1; }
+.auth-wrap .faint { color: var(--ink-faint); opacity: 1; }
+
+.auth-glass { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: #050609; }
+.auth-glass svg { position: absolute; }
+.auth-glass__sky { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* Fallback light when WebGL is unavailable. */
+.auth-glass__orb { display: none; position: absolute; left: 50%; top: 50%; border-radius: 50%; }
+.auth-glass[data-sky="off"] .auth-glass__sky { display: none; }
+.auth-glass[data-sky="off"] .auth-glass__orb { display: block; }
+.auth-glass__orb--a { width: 380px; height: 380px; margin: -330px 0 0 -330px; background: radial-gradient(circle, rgba(255, 150, 100, .5) 0 40%, rgba(255, 150, 100, 0) 66%); }
+.auth-glass__orb--b { width: 440px; height: 440px; margin: -150px 0 0 20px; background: radial-gradient(circle, rgba(255, 200, 150, .34) 0 38%, rgba(255, 200, 150, 0) 64%); }
+.auth-glass__orb--c { width: 320px; height: 320px; margin: 90px 0 0 -300px; background: radial-gradient(circle, rgba(255, 120, 90, .3) 0 38%, rgba(255, 120, 90, 0) 64%); }
+
+.auth-wrap .auth-logo { font-size: 2rem; letter-spacing: -.02em; color: #fff; text-shadow: 0 2px 24px rgba(0, 0, 0, .6); }
+.auth-wrap .auth-card > p.muted { text-shadow: 0 1px 12px rgba(0, 0, 0, .7); }
+
+/* The pane: smoked glass, bright rim on the lit corners, soft inner glow. */
+.auth-wrap .auth-card > .card {
+  position: relative;
+  isolation: isolate;
+  margin-top: 18px;
+  padding: 28px;
+  border: 1px solid rgba(255, 255, 255, .15);
+  border-radius: 28px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .03) 52%, rgba(255, 255, 255, .06)), rgba(16, 14, 12, .26);
+  -webkit-backdrop-filter: blur(10px) saturate(1.6);
+  backdrop-filter: blur(10px) saturate(1.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .3),
+    inset 0 -1px 0 rgba(255, 255, 255, .08),
+    inset 0 0 26px rgba(255, 255, 255, .05),
+    0 30px 70px -28px rgba(0, 0, 0, .9);
+}
+/* Chromium bends the backdrop along the edge (see AuthGlass.jsx). */
+.auth-wrap[data-refract="on"] .auth-card > .card { backdrop-filter: url(#wa-auth-lens) blur(10px) saturate(1.6); }
+.auth-wrap .auth-card > .card::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(255, 236, 214, .75), rgba(255, 255, 255, .1) 28%, rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, .08) 72%, rgba(255, 226, 200, .5));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.auth-wrap .auth-card > .card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(120% 70% at 12% -8%, rgba(255, 230, 205, .14), transparent 52%);
+  pointer-events: none;
+}
+
+/* Fields sit in the glass like shallow wells. */
+.auth-wrap .card label { color: var(--ink-soft); }
+.auth-wrap .card label:first-child { margin-top: 0; }
+.auth-wrap .card input:not(.otp-box), .auth-wrap .card select {
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 14px;
+  background: rgba(0, 0, 0, .26);
+  color: var(--ink);
+  font-size: .95rem;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .3), 0 1px 0 rgba(255, 255, 255, .06);
+}
+.auth-wrap .card input::placeholder { color: rgba(242, 237, 224, .38); }
+.auth-wrap .card input:not(.otp-box):focus, .auth-wrap .card select:focus {
+  border-color: rgba(255, 190, 150, .6);
+  background: rgba(0, 0, 0, .32);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .3), 0 0 0 4px rgba(255, 160, 110, .16);
+}
+.auth-wrap .card option { background: #1d1a15; color: var(--ink); }
+.auth-wrap .card input:-webkit-autofill { -webkit-text-fill-color: var(--ink); caret-color: var(--ink); box-shadow: 0 0 0 1000px #221e18 inset; }
+.auth-wrap .otp-box {
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(0, 0, 0, .26);
+  color: var(--ink);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .3), 0 1px 0 rgba(255, 255, 255, .06);
+}
+.auth-wrap .otp-box:focus { border-color: rgba(255, 190, 150, .6); box-shadow: 0 0 0 4px rgba(255, 160, 110, .16); }
+
+/* Primary: a drop of warm, sunlit glass. Secondary: clear glass. */
+.auth-wrap .card .btn {
+  min-height: 48px;
+  border-color: transparent;
+  background: linear-gradient(180deg, #fffaf2, #efe5d4 60%);
+  color: #1c160f;
+  box-shadow: inset 0 1px 0 #fff, inset 0 -3px 8px rgba(120, 80, 40, .16), 0 12px 28px -12px rgba(255, 190, 140, .45);
+}
+.auth-wrap .card .btn.secondary {
+  width: 100%;
+  margin-top: 12px;
+  border-color: rgba(255, 255, 255, .16);
+  background: rgba(255, 255, 255, .07);
+  color: var(--ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16);
+}
+.auth-wrap .card .btn.secondary:hover:not(:disabled) { background: rgba(255, 255, 255, .12); }
+.auth-wrap .card a { color: #ffb08f; font-weight: 600; text-decoration: none; }
+.auth-wrap .card a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.auth-wrap .card .error-text { margin: 12px 0 0; padding: 9px 12px; border: 1px solid rgba(255, 122, 98, .32); border-radius: 12px; background: rgba(255, 122, 98, .09); color: #ffb3a3; }
+
+@media (max-width: 520px) {
+  .auth-wrap .auth-card > .card { padding: 22px 20px; border-radius: 24px; }
+}
+/* Respect the OS "reduce transparency" setting: a solid card instead of glass. */
+@media (prefers-reduced-transparency: reduce) {
+  .auth-wrap .auth-card > .card, .auth-wrap[data-refract="on"] .auth-card > .card { background: var(--paper-raised); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

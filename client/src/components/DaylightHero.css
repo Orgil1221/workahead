@@ -1,0 +1,102 @@
+/* Daylight hero: a dark room; the headline is cut out of the wall and the sun shines through it. */
+.dl-hero {
+  --dl-accent: #ff7a62;
+  --dl-ink: rgba(255, 255, 255, .86);
+  --dl-floor: 24svh;
+  position: relative;
+  z-index: 2;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: max(640px, 100svh);
+  overflow: hidden;
+  background: #040509;
+  color: var(--dl-ink);
+  font-family: var(--font-body);
+  text-shadow: 0 1px 14px rgba(0, 0, 0, .6);
+}
+.dl-canvas { position: absolute; inset: 0; z-index: 0; display: block; width: 100%; height: 100%; }
+.dl-hero > :not(.dl-canvas) { position: relative; z-index: 1; }
+.dl-hero a { color: inherit; text-decoration: none; }
+.dl-hero :focus-visible { outline: 2px solid #ffc2ad; outline-offset: 3px; }
+
+/* Header */
+.dl-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; width: 100%; max-width: 1240px; margin: 0 auto; padding: 22px 32px; }
+.dl-logo { font: 700 1.35rem/1 var(--font-head); letter-spacing: -.035em; color: #fff; white-space: nowrap; }
+.dl-logo span { color: var(--dl-accent); }
+.dl-links { display: flex; gap: 30px; font-size: .875rem; }
+.dl-links a { padding: 8px 0; color: rgba(255, 255, 255, .72); transition: color .15s; }
+.dl-links a:hover { color: #fff; }
+
+/* Headline: real, selectable text with a transparent fill; the shader draws it in the same place. */
+.dl-content { flex: 1; display: flex; flex-direction: column; justify-content: center; width: 100%; max-width: 1240px; margin: 0 auto; padding: 8px 32px calc(var(--dl-floor) - 64px); }
+.dl-title { margin: 0; max-width: 12ch; font: 800 clamp(54px, min(13.2vw, 24vh), 232px)/.86 var(--font-head); letter-spacing: -.055em; color: transparent; text-shadow: none; }
+.dl-title::selection { background: rgba(255, 196, 150, .28); color: transparent; }
+.dl-sub { max-width: 32em; margin: 28px 0 0; font: 500 clamp(1rem, 1.25vw, 1.18rem)/1.55 var(--font-body); letter-spacing: -.005em; color: var(--dl-ink); text-wrap: balance; }
+.dl-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+
+/* Pills */
+.dl-pill { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border-radius: 999px; font: 600 .92rem/1.2 var(--font-body); text-shadow: none; white-space: nowrap; transition: transform .18s ease-out, box-shadow .18s ease-out, border-color .18s, filter .18s; }
+.dl-pill--primary { background: linear-gradient(180deg, #ff9a85, var(--dl-accent) 60%); color: #1c0f0a; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 12px 32px -12px rgba(255, 122, 98, .75); }
+.dl-pill--primary:hover { transform: translateY(-1px); filter: brightness(1.05); }
+.dl-pill--outline { min-height: 40px; padding: 0 18px; font-size: .875rem; }
+/* Glass: the WebGL pass refracts the light behind these panels; CSS only adds the edge. */
+.dl-glass { color: #fff; background: rgba(255, 255, 255, .035); border: 1px solid rgba(255, 255, 255, .18); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 14px 40px -18px rgba(0, 0, 0, .8); }
+.dl-glass:is(a):hover { border-color: rgba(255, 255, 255, .4); }
+
+/* Control bar. The app's global label/input styles are reset here. */
+.dl-bar { display: flex; align-items: center; gap: 22px; width: max-content; max-width: calc(100% - 32px); margin: 0 auto 26px; padding: 7px 20px 7px 7px; border-radius: 999px; font-size: .84rem; }
+.dl-bar label { display: block; margin: 0; font: inherit; color: inherit; }
+.dl-seg { display: flex; padding: 3px; border-radius: 999px; background: rgba(0, 0, 0, .3); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .4); }
+.dl-seg label { position: relative; cursor: pointer; }
+.dl-seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.dl-seg span { display: block; padding: 8px 16px; border-radius: 999px; color: rgba(255, 255, 255, .68); transition: background-color .2s, color .2s, box-shadow .2s; }
+.dl-seg label:hover span { color: #fff; }
+.dl-seg .is-active span { color: #fff; background: rgba(255, 255, 255, .14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 2px 8px rgba(0, 0, 0, .35); }
+.dl-seg input:focus-visible + span { outline: 2px solid #ffc2ad; outline-offset: 1px; }
+.dl-bar .dl-range { display: flex; align-items: center; gap: 12px; color: rgba(255, 255, 255, .78); }
+.dl-range input { -webkit-appearance: none; appearance: none; width: 150px; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; cursor: pointer; }
+.dl-range input::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, #ffd2a8, #ff9a7a) 0 / var(--fill, 80%) 100% no-repeat, rgba(255, 255, 255, .16); }
+.dl-range input::-moz-range-track { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .16); }
+.dl-range input::-moz-range-progress { height: 4px; border-radius: 4px; background: linear-gradient(90deg, #ffd2a8, #ff9a7a); }
+.dl-range input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: #fff4ea; box-shadow: 0 0 0 4px rgba(255, 196, 150, .22), 0 2px 8px rgba(0, 0, 0, .5); }
+.dl-range input::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: #fff4ea; box-shadow: 0 0 0 4px rgba(255, 196, 150, .22), 0 2px 8px rgba(0, 0, 0, .5); }
+.dl-range input:focus { outline: none; box-shadow: none; }
+.dl-range input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgba(255, 194, 173, .7); }
+.dl-range input:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px rgba(255, 194, 173, .7); }
+.dl-readout { margin: 0; font: .76rem var(--font-mono); color: rgba(255, 255, 255, .7); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Entrance: the room fills with light first, then the interface rises in. */
+@keyframes dl-rise { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+.dl-hero[data-mode="loading"] .dl-rise { opacity: 0; }
+.dl-hero[data-mode="gl"] .dl-rise { animation: dl-rise .9s cubic-bezier(.2, .7, .3, 1) both; animation-delay: calc(1.5s + var(--i, 0) * .14s); }
+
+/* No WebGL: a dark headline over a warm glow; glass falls back to a real blur. */
+.dl-hero[data-mode="fallback"] { background: radial-gradient(ellipse 75% 70% at 32% 38%, #ffd9a6, #d4824b 40%, #4a2316 75%, #120806); }
+.dl-hero[data-mode="fallback"] .dl-title { color: #1d0f09; }
+.dl-hero[data-mode="fallback"] .dl-glass { background: rgba(20, 10, 6, .35); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+
+@media (max-width: 900px) {
+  .dl-links { display: none; }
+  .dl-bar { gap: 14px; }
+  .dl-readout { display: none; }
+}
+@media (max-width: 600px) {
+  .dl-hero { --dl-floor: 20svh; min-height: max(620px, 100svh); }
+  .dl-header { padding: 16px 18px; }
+  .dl-logo { font-size: 1.2rem; }
+  .dl-content { padding: 0 20px calc(var(--dl-floor) - 40px); }
+  .dl-title { font-size: 17.5vw; }
+  .dl-sub { margin-top: 22px; font-size: 1rem; }
+  .dl-actions { margin-top: 22px; }
+  .dl-actions .dl-pill { flex: 1 1 auto; }
+  .dl-bar { gap: 12px; width: calc(100% - 24px); margin-bottom: 14px; padding: 5px 16px 5px 5px; }
+  .dl-seg span { padding: 9px 12px; }
+  .dl-bar .dl-range { flex: 1; min-width: 0; }
+  .dl-range > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .dl-range input { flex: 1; min-width: 0; width: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dl-hero .dl-rise { animation: none !important; opacity: 1 !important; }
+  .dl-hero * { transition: none !important; }
+}

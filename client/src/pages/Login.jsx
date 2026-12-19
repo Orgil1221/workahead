@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import AuthGlass from '../components/AuthGlass.jsx';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -45,6 +46,7 @@ export default function Login() {
 
   return (
     <div className="auth-wrap">
+      <AuthGlass />
       <div className="auth-card">
         <div className="auth-logo">Work<span>·</span>Ahead</div>
         <p className="muted" style={{ textAlign: 'center' }}>Шалгалтын бэлтгэлийн платформ</p>
